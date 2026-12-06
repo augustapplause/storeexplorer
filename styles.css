@@ -1722,11 +1722,11 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 /* v1.427: regression miss-risk spectrum typography and spacing. */
 .regression-miss-risk-block{margin:9px 0 9px;}
 .regression-miss-risk-title{font-size:10px;font-weight:800;color:#111;line-height:13px;margin-bottom:3px;}
-.regression-miss-risk-spectrum{display:grid;grid-template-columns:90px minmax(0,1fr) 78px;align-items:center;column-gap:6px;}
+.regression-miss-risk-spectrum{display:grid;grid-template-columns:90px 20px minmax(0,1fr) 20px 78px;align-items:center;column-gap:0;}
 .regression-miss-risk-label{font-size:12px;font-weight:700;color:#5d666b;line-height:1;display:flex;align-items:center;}
 .regression-miss-risk-left{text-align:right;justify-content:flex-end;}
 .regression-miss-risk-right{text-align:left;justify-content:flex-start;}
-.regression-miss-risk-track{position:relative;height:10px;width:calc(100% - 20px);justify-self:start;border:1px solid #aeb6ba;box-sizing:border-box;background:#f3f5f6;overflow:visible;margin-right:0;}
+.regression-miss-risk-track{position:relative;height:10px;width:100%;justify-self:start;border:1px solid #aeb6ba;box-sizing:border-box;background:#f3f5f6;overflow:visible;margin-right:0;}
 .regression-miss-risk-track::before{content:'';position:absolute;top:-1px;bottom:-1px;left:50%;width:1px;background:#8b9498;z-index:1;}
 .regression-miss-risk-marker{position:absolute;top:50%;width:22px;height:22px;border-radius:50%;background:#70777b;color:#fff;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff;z-index:3;left:min(max(16px,var(--risk-left)),calc(100% - 16px));transition:left .18s ease;font-style:normal;}
 .regression-miss-risk-marker b{font-size:10px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;}
@@ -1735,3 +1735,5 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .regression-miss-risk-drivers>div{min-width:0;}
 .regression-miss-risk-drivers span{white-space:nowrap;}
 .regression-miss-risk-drivers b{font-weight:800;}
+
+/* v1.428: deterministic MISS spectrum columns and fixed 20px side spacing. */
