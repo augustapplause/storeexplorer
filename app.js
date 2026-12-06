@@ -1243,8 +1243,8 @@
       const pathId=`rx-corner-path-${cfg.key.toLowerCase()}`;
       const cornerPlaceholder=`<svg class="rx-corner-label" viewBox="0 0 92 104" aria-hidden="true">
         <defs><path id="${pathId}" d="M 5 12 H 72 Q 82 12 82 22 V 95"></path></defs>
-        <text class="rx-corner-label-halo"><textPath href="#${pathId}" startOffset="0%">${fmtInt(q.population65Plus)} 65+ population</textPath></text>
-        <text class="rx-corner-label-core"><textPath href="#${pathId}" startOffset="0%">${fmtInt(q.population65Plus)} 65+ population</textPath></text>
+        <text class="rx-corner-label-halo"><textPath href="#${pathId}" startOffset="0%">${fmtInt(q.population65Plus)}&#160;&#160;65+ population</textPath></text>
+        <text class="rx-corner-label-core"><textPath href="#${pathId}" startOffset="0%">${fmtInt(q.population65Plus)}&#160;&#160;65+ population</textPath></text>
       </svg>`;
       const html=`<div class="rx-quadrant-card" style="transform:rotate(${cfg.rotation}deg)">
         ${cornerPlaceholder}
@@ -1504,7 +1504,7 @@
     const driversMarkup=risk.drivers.length
       ? `<div class="regression-miss-risk-drivers" aria-label="Main regression miss-risk drivers"><strong>Miss drivers:</strong><div>${risk.drivers.map(d=>`<span><b>↑</b> ${regressionEscape(d.label)}</span>`).join(' · ')}</div></div>`
       : '';
-    return `<div class="regression-miss-risk-block"><div class="regression-miss-risk-spectrum" aria-label="Regression miss risk at the ${percentile}th percentile"><span class="regression-miss-risk-label regression-miss-risk-left">Typical miss risk</span><div class="regression-miss-risk-track"><i class="regression-miss-risk-marker" style="left:${pos}%" aria-hidden="true"><b>${percentile}</b></i></div><span class="regression-miss-risk-label regression-miss-risk-right">High miss risk</span></div>${driversMarkup}</div>`;
+    return `<div class="regression-miss-risk-block"><div class="regression-miss-risk-spectrum" aria-label="Regression miss risk at the ${percentile}th percentile"><span class="regression-miss-risk-label regression-miss-risk-left">Typical miss risk</span><div class="regression-miss-risk-track"><i class="regression-miss-risk-marker" style="--risk-left:${pos}%" aria-hidden="true"><b>${percentile}</b></i></div><span class="regression-miss-risk-label regression-miss-risk-right">High miss risk</span></div>${driversMarkup}</div>`;
   }
   function regressionTailScore(result){
     const {downsideProbability:downside,upsideProbability:upside}=regressionTailProbabilities(result);
