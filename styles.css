@@ -1719,25 +1719,19 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 
 .regression-model-warning{display:flex;gap:8px;align-items:flex-start;margin:8px 0 10px;padding:7px 9px;border:1px solid #d7b56d;background:#fff8e6;color:#3f3b32;font-size:11px;line-height:1.25;}
 .regression-model-warning strong{font-weight:700;color:#8a5a00;white-space:nowrap;}
-/* v1.418: tail-risk spectrum and model-range guardrail. */
-.regression-tail-drivers{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:8px;margin:5px 0 8px;padding:5px 0 3px;border-bottom:1px solid #e4e7ea;font-size:12px;line-height:1.25;}
-.regression-tail-drivers strong{font-weight:700;color:#111;}
-.regression-tail-drivers-context{font-size:11px;color:#6b7280;text-transform:lowercase;}
-.regression-tail-drivers>div{display:flex;flex-wrap:wrap;gap:10px 16px;min-width:0;}
-.regression-tail-driver{color:#2f3640;white-space:nowrap;}
-.regression-tail-driver b{font-weight:800;}
-.regression-tail-spectrum{display:grid;grid-template-columns:96px minmax(0,1fr) 96px;align-items:center;column-gap:2px;margin:8px 0 10px;}
-.regression-tail-label{font-size:11px;font-weight:700;color:#5d666b;white-space:normal;line-height:1.05;}
-.regression-tail-left{text-align:right;}
-.regression-tail-right{text-align:left;}
-.regression-tail-track{position:relative;height:24px;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #aeb6ba;box-sizing:border-box;background:#f8fafb;overflow:visible;}
-.regression-tail-track::before,.regression-tail-track::after{content:'';position:absolute;top:0;bottom:0;width:1px;background:#8b9498;z-index:1;}
-.regression-tail-track::before{left:33.3333%;}
-.regression-tail-track::after{left:66.6667%;}
-.regression-tail-boundary{display:none;}
-.regression-tail-marker{position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:#70777b;transform:translate(-50%,-50%);display:block;box-shadow:0 0 0 2px #fff;z-index:3;}
-.regression-input-dialog.is-attribution .regression-tail-spectrum{margin:10px 0 12px;}
-.regression-input-dialog.is-attribution .regression-tail-label{font-size:12px;line-height:1.02;}
-.regression-input-dialog.is-attribution .regression-tail-track{height:28px;}
-.regression-input-dialog.is-attribution .regression-tail-marker{width:13px;height:13px;}
-.regression-input-dialog.is-attribution .regression-tail-marker{transition:left .18s ease;}
+/* v1.423: regression miss-risk spectrum with percentile marker. */
+.regression-miss-risk-block{margin:9px 0 9px;}
+.regression-miss-risk-title{font-size:10px;font-weight:800;color:#111;line-height:13px;margin-bottom:3px;}
+.regression-miss-risk-spectrum{display:grid;grid-template-columns:76px minmax(0,1fr) 68px;align-items:center;column-gap:6px;}
+.regression-miss-risk-label{font-size:10px;font-weight:700;color:#5d666b;line-height:1;display:flex;align-items:center;}
+.regression-miss-risk-left{text-align:right;justify-content:flex-end;}
+.regression-miss-risk-right{text-align:left;justify-content:flex-start;}
+.regression-miss-risk-track{position:relative;height:10px;border:1px solid #aeb6ba;box-sizing:border-box;background:#f3f5f6;overflow:visible;}
+.regression-miss-risk-track::before{content:'';position:absolute;top:-1px;bottom:-1px;left:50%;width:1px;background:#8b9498;z-index:1;}
+.regression-miss-risk-marker{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:#70777b;color:#fff;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff;z-index:3;transition:left .18s ease;font-style:normal;}
+.regression-miss-risk-marker b{font-size:9px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;}
+.regression-miss-risk-drivers{display:flex;align-items:baseline;gap:6px;margin:5px 0 8px;padding:2px 0 4px;border-bottom:1px solid #e4e7ea;font-size:10px;line-height:1.2;color:#2f3640;}
+.regression-miss-risk-drivers strong{font-weight:700;color:#111;white-space:nowrap;}
+.regression-miss-risk-drivers>div{min-width:0;}
+.regression-miss-risk-drivers span{white-space:nowrap;}
+.regression-miss-risk-drivers b{font-weight:800;}
