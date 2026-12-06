@@ -3427,18 +3427,41 @@
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(summaryMap);
     L.control.scale({position:'bottomleft',metric:true,imperial:false,maxWidth:120}).addTo(summaryMap);
 
+    const secondaryPane=summaryMap.createPane('secondaryMarkerPane');
     const dimPane=summaryMap.createPane('rxSummarySurroundingDimPane');
     const analysisPane=summaryMap.createPane('rxSummarySurroundingAnalysisPane');
     const annotationPane=summaryMap.createPane('rxSummarySurroundingAnnotationPane');
+    secondaryPane.style.zIndex='580';
+    secondaryPane.style.pointerEvents='none';
     dimPane.style.zIndex='640'; analysisPane.style.zIndex='650'; annotationPane.style.zIndex='660';
     dimPane.style.pointerEvents='none'; analysisPane.style.pointerEvents='none'; annotationPane.style.pointerEvents='none';
 
+    const markerLayer=L.layerGroup().addTo(summaryMap);
     const layer=L.layerGroup().addTo(summaryMap);
-    const overlay={map:summaryMap,layer,center,innerRadius,outerRadius,quadrantLabels:[],annotationMarkers:[],titleMarker:null,annotationZoomHandler:null,cleanupMapListeners:null};
+    const overlay={map:summaryMap,layer,markerLayer,center,innerRadius,outerRadius,quadrantLabels:[],annotationMarkers:[],titleMarker:null,annotationZoomHandler:null,cleanupMapListeners:null};
     popup.checkSurroundingMap=summaryMap; popup.checkSurroundingOverlay=overlay;
 
     L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:outerRadius,color:'#d33e46',weight:2,opacity:1,fillColor:'#d33e46',fillOpacity:.018,interactive:false}).addTo(layer);
-    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:innerRadius,color:'#ffffff',weight:2,opacity:.95,fill:false,interactive:false}).addTo(layer);
+    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:innerRadius,color:'#d33e46',weight:3,opacity:1,fill:false,interactive:false}).addTo(layer);
+
+    let dist1=null,dist2=null;
+    if(state.distributionBinKey!==null && state.distributionSubject){
+      const bins=buildDistributionBins(1);
+      dist1=bins.find(x=>x.key===state.distributionBinKey)||null;
+    }
+    if(state.distributionBinKey2!==null && state.distributionSubject2){
+      const bins=buildDistributionBins(2);
+      dist2=bins.find(x=>x.key===state.distributionBinKey2)||null;
+    }
+    for(const row of state.rows){
+      if(!hasCoords(row) || !rowPassesFilters(row))continue;
+      const lat=toNumber(row[state.columns.lat]), lng=toNumber(row[state.columns.lon]);
+      const marker=L.marker([lat,lng],{icon:storeIcon(row,true,false,null,dist1,dist2),interactive:false});
+      markerLayer.addLayer(marker);
+    }
+    if(state.secondaryVisible && state.secondarySpatialIndex){
+      new SecondaryCanvasLayer().addTo(summaryMap);
+    }
 
     const northInner=rxCheckSurroundingDestination(center,innerRadius,0);
     const northOuter=rxCheckSurroundingDestination(center,outerRadius,0);
@@ -3452,13 +3475,6 @@
     for(const segment of axisSegments){
       L.polyline(segment,{pane:'rxSummarySurroundingAnalysisPane',color:'#d33e46',weight:2,opacity:1,interactive:false,lineCap:'butt'}).addTo(layer);
     }
-
-    const labels=['NE','SE','SW','NW']; const offsets=[45,135,225,315];
-    offsets.forEach((bearing,i)=>{
-      const point=rxCheckSurroundingDestination(center,outerRadius*.72,bearing);
-      const marker=L.marker(point,{pane:'rxSummarySurroundingAnnotationPane',icon:L.divIcon({className:'rx-surrounding-label-wrap',html:`<div class="rx-surrounding-label">${labels[i]}</div>`,iconSize:[54,30],iconAnchor:[27,15]}),interactive:false,zIndexOffset:1200}).addTo(layer);
-      overlay.quadrantLabels.push(marker);
-    });
 
     const configs=[{key:'NW',rotation:-1.0},{key:'NE',rotation:1.0},{key:'SW',rotation:-.8},{key:'SE',rotation:.8}];
     const labelsMap={retail:'Retail',food:'Food / Leisure',health:'Health / Serv',community:'Community',competitor:'Competitor'};
