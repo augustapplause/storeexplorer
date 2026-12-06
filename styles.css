@@ -1719,10 +1719,10 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 
 .regression-model-warning{display:flex;gap:8px;align-items:flex-start;margin:8px 0 10px;padding:7px 9px;border:1px solid #d7b56d;background:#fff8e6;color:#3f3b32;font-size:11px;line-height:1.25;}
 .regression-model-warning strong{font-weight:700;color:#8a5a00;white-space:nowrap;}
-/* v1.427: regression miss-risk spectrum typography and spacing. */
+/* v1.430: regression miss-risk spectrum typography and spacing. */
 .regression-miss-risk-block{margin:9px 0 9px;}
 .regression-miss-risk-title{font-size:10px;font-weight:800;color:#111;line-height:13px;margin-bottom:3px;}
-.regression-miss-risk-spectrum{display:grid;grid-template-columns:90px 20px minmax(0,1fr) 20px 78px;align-items:center;column-gap:0;}
+.regression-miss-risk-spectrum{display:grid;grid-template-columns:90px minmax(0,1fr) 90px;align-items:center;column-gap:20px;}
 .regression-miss-risk-label{font-size:12px;font-weight:700;color:#5d666b;line-height:1;display:flex;align-items:center;}
 .regression-miss-risk-left{text-align:right;justify-content:flex-end;}
 .regression-miss-risk-right{text-align:left;justify-content:flex-start;}
@@ -1736,4 +1736,4 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .regression-miss-risk-drivers span{white-space:nowrap;}
 .regression-miss-risk-drivers b{font-weight:800;}
 
-/* v1.428: deterministic MISS spectrum columns and fixed 20px side spacing. */
+/* v1.430: deterministic MISS spectrum with three real columns and fixed 20px side gaps. */
