@@ -3399,95 +3399,144 @@
     const height=Math.max(420,window.innerHeight-top-bottom);
     applySiteAnalysisWindow({left,top,width,height});
   }
+  function rxSiteAnalysisDestroyCheckMap(){
+    const popup=state.siteAnalysisPopup;
+    const mapInstance=popup?.checkSurroundingMap;
+    if(mapInstance){
+      try{mapInstance.remove();}catch{}
+    }
+    if(popup)popup.checkSurroundingMap=null;
+    if(popup?.checkSurroundingOverlay?.cleanupMapListeners)popup.checkSurroundingOverlay.cleanupMapListeners();
+    if(popup)popup.checkSurroundingOverlay=null;
+  }
+
+  function rxSiteAnalysisRenderCheckSurroundingIntoPopup(result, center, innerRadius, outerRadius){
+    const popup=state.siteAnalysisPopup;
+    const body=popup?.card?.querySelector('.site-analysis-popup-body');
+    if(!popup||!body||!result||!center)return false;
+
+    rxSiteAnalysisDestroyCheckMap();
+    body.innerHTML=`<section class="site-analysis-summary-section" aria-label="Check Surrounding">
+      <div class="site-analysis-summary-section-title">Check Surrounding</div>
+      <div class="site-analysis-check-map-scroll"><div id="siteAnalysisCheckMap" class="site-analysis-check-map"></div></div>
+    </section>`;
+    const mapEl=body.querySelector('#siteAnalysisCheckMap');
+    if(!mapEl)return false;
+
+    const summaryMap=L.map(mapEl,{zoomControl:true,attributionControl:true,preferCanvas:false});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(summaryMap);
+    L.control.scale({position:'bottomleft',metric:true,imperial:false,maxWidth:120}).addTo(summaryMap);
+
+    const dimPane=summaryMap.createPane('rxSummarySurroundingDimPane');
+    const analysisPane=summaryMap.createPane('rxSummarySurroundingAnalysisPane');
+    const annotationPane=summaryMap.createPane('rxSummarySurroundingAnnotationPane');
+    dimPane.style.zIndex='640'; analysisPane.style.zIndex='650'; annotationPane.style.zIndex='660';
+    dimPane.style.pointerEvents='none'; analysisPane.style.pointerEvents='none'; annotationPane.style.pointerEvents='none';
+
+    const layer=L.layerGroup().addTo(summaryMap);
+    const overlay={map:summaryMap,layer,center,innerRadius,outerRadius,quadrantLabels:[],annotationMarkers:[],titleMarker:null,annotationZoomHandler:null,cleanupMapListeners:null};
+    popup.checkSurroundingMap=summaryMap; popup.checkSurroundingOverlay=overlay;
+
+    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:outerRadius,color:'#d33e46',weight:2,opacity:1,fillColor:'#d33e46',fillOpacity:.018,interactive:false}).addTo(layer);
+    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:innerRadius,color:'#ffffff',weight:2,opacity:.95,fill:false,interactive:false}).addTo(layer);
+
+    const northInner=rxCheckSurroundingDestination(center,innerRadius,0);
+    const northOuter=rxCheckSurroundingDestination(center,outerRadius,0);
+    const eastInner=rxCheckSurroundingDestination(center,innerRadius,90);
+    const eastOuter=rxCheckSurroundingDestination(center,outerRadius,90);
+    const southInner=rxCheckSurroundingDestination(center,innerRadius,180);
+    const southOuter=rxCheckSurroundingDestination(center,outerRadius,180);
+    const westInner=rxCheckSurroundingDestination(center,innerRadius,270);
+    const westOuter=rxCheckSurroundingDestination(center,outerRadius,270);
+    const axisSegments=[[southInner,southOuter],[northInner,northOuter],[westInner,westOuter],[eastInner,eastOuter]];
+    for(const segment of axisSegments){
+      L.polyline(segment,{pane:'rxSummarySurroundingAnalysisPane',color:'#d33e46',weight:2,opacity:1,interactive:false,lineCap:'butt'}).addTo(layer);
+    }
+
+    const labels=['NE','SE','SW','NW']; const offsets=[45,135,225,315];
+    offsets.forEach((bearing,i)=>{
+      const point=rxCheckSurroundingDestination(center,outerRadius*.72,bearing);
+      const marker=L.marker(point,{pane:'rxSummarySurroundingAnnotationPane',icon:L.divIcon({className:'rx-surrounding-label-wrap',html:`<div class="rx-surrounding-label">${labels[i]}</div>`,iconSize:[54,30],iconAnchor:[27,15]}),interactive:false,zIndexOffset:1200}).addTo(layer);
+      overlay.quadrantLabels.push(marker);
+    });
+
+    const configs=[{key:'NW',rotation:-1.0},{key:'NE',rotation:1.0},{key:'SW',rotation:-.8},{key:'SE',rotation:.8}];
+    const labelsMap={retail:'Retail',food:'Food / Leisure',health:'Health / Serv',community:'Community',competitor:'Competitor'};
+    const rows=(q)=>`<div class="rx-q-row"><span>${labelsMap.retail}</span><span>${fmtInt(q.retail)} / ${q.retailDensity.toFixed(1)}</span></div>
+      <div class="rx-q-row"><span>${labelsMap.food}</span><span>${fmtInt(q.food)} / ${q.foodDensity.toFixed(1)}</span></div>
+      <div class="rx-q-row"><span>${labelsMap.health}</span><span>${fmtInt(q.health)} / ${q.healthDensity.toFixed(1)}</span></div>
+      <div class="rx-q-row"><span>${labelsMap.community}</span><span>${fmtInt(q.community)} / ${q.communityDensity.toFixed(1)}</span></div>
+      <div class="rx-q-row"><span>${labelsMap.competitor}</span><span>${fmtInt(q.competitor)} / ${q.competitorDensity.toFixed(1)}</span></div>`;
+
+    configs.forEach(cfg=>{
+      const q=result.quadrants[cfg.key];
+      const pathId=`rx-summary-corner-path-${cfg.key.toLowerCase()}`;
+      const corner=`<svg class="rx-corner-label" viewBox="0 0 92 104" aria-hidden="true">
+        <defs><path id="${pathId}" d="M 5 12 H 72 Q 82 12 82 22 V 95"></path></defs>
+        <text class="rx-corner-label-halo"><textPath href="#${pathId}" startOffset="0%">${fmtInt(q.population65Plus)}&#160;&#160;&#160;65+ population</textPath></text>
+        <text class="rx-corner-label-core"><textPath href="#${pathId}" startOffset="0%">${fmtInt(q.population65Plus)}&#160;&#160;&#160;65+ population</textPath></text>
+      </svg>`;
+      const cardHtml=`<div class="rx-quadrant-card" style="transform:rotate(${cfg.rotation}deg)">${corner}<div class="rx-quadrant-card-title">${cfg.key}</div><div class="rx-quadrant-card-area">${result.areaKm2.toFixed(2)} km² SURROUNDING</div><div class="rx-q-rows">${rows(q)}</div><div class="rx-quadrant-card-total"><span>TOTAL</span><span>${fmtInt(q.total)} / ${q.density.toFixed(1)}</span></div></div>`;
+      const marker=L.marker(center,{pane:'rxSummarySurroundingAnnotationPane',icon:rxCheckSurroundingCardIcon(cardHtml,{dx:0,dy:0,rotation:cfg.rotation}),interactive:false,zIndexOffset:1500}).addTo(layer);
+      marker._rxCardHtml=cardHtml; overlay.annotationMarkers.push(marker);
+    });
+
+    const updateCards=()=>{
+      const centrePoint=summaryMap.latLngToContainerPoint(center);
+      const edgePoint=summaryMap.latLngToContainerPoint(rxCheckSurroundingDestination(center,innerRadius,45));
+      const innerScreenRadius=Math.max(0,Math.hypot(edgePoint.x-centrePoint.x,edgePoint.y-centrePoint.y));
+      const iconWidth=205, iconHeight=142;
+      const halfDiagonal=Math.hypot(iconWidth/2,iconHeight/2);
+      const radialDistance=Math.max(innerScreenRadius+halfDiagonal+28,155);
+      const localConfigs=[{angle:225},{angle:315},{angle:135},{angle:45}];
+      overlay.annotationMarkers.forEach((marker,index)=>{
+        const rad=localConfigs[index].angle*Math.PI/180;
+        const dx=Math.cos(rad)*radialDistance; const dy=Math.sin(rad)*radialDistance;
+        marker.setIcon(rxCheckSurroundingCardIcon(marker._rxCardHtml,{dx,dy,rotation:configs[index].rotation}));
+      });
+      if(overlay.titleMarker)overlay.titleMarker.setLatLng(center);
+    };
+    overlay.annotationZoomHandler=updateCards;
+    summaryMap.on('zoomend',updateCards);
+    const title=L.marker(center,{pane:'rxSummarySurroundingAnnotationPane',icon:L.divIcon({className:'rx-surrounding-title-wrap',html:'<div class="rx-surrounding-title">SURROUNDING / 4 QUADRANTS</div>',iconSize:[260,32],iconAnchor:[130,16]}),interactive:false,zIndexOffset:1501}).addTo(layer);
+    overlay.titleMarker=title;
+
+    const outerPoints=[northOuter,eastOuter,southOuter,westOuter];
+    summaryMap.fitBounds(L.latLngBounds(outerPoints),{padding:[120,120],maxZoom:15});
+    setTimeout(()=>{summaryMap.invalidateSize(false);updateCards();},0);
+    overlay.cleanupMapListeners=()=>{summaryMap.off('zoomend',updateCards);};
+    return true;
+  }
+
+  async function renderSiteAnalysisCheckSurrounding(){
+    const popup=ensureSiteAnalysisPopup();
+    if(!popup||!state.circleSelection?.circle)return false;
+    const circle=state.circleSelection.circle;
+    const center=circle.getLatLng();
+    const innerRadius=Math.max(10,Number(circle.getRadius()));
+    const requestedOuterKm=Math.max(0.1,Number(el('rxSiteAnalysisOuterRadius')?.value)||2);
+    const outerRadius=Math.max(innerRadius,requestedOuterKm*1000);
+    const result=await rxCheckSurroundingAnalyzeRegion(center,innerRadius/1000,outerRadius/1000);
+    return rxSiteAnalysisRenderCheckSurroundingIntoPopup(result,center,innerRadius,outerRadius);
+  }
+
   function openSiteAnalysisPopup(){
     if(!state.activeGeographicCentre)return;
     const popup=ensureSiteAnalysisPopup();
     if(!popup)return;
     const body=popup.card.querySelector('.site-analysis-popup-body');
-    if(body)body.innerHTML='<div class="site-analysis-section"><div class="site-analysis-section-title">Check Surrounding</div><div id="siteAnalysisCheckSurroundingHost" class="site-analysis-check-surrounding-host"><div id="siteAnalysisCheckSurroundingMap" class="site-analysis-check-surrounding-map"></div></div></div>';
+    if(body)body.innerHTML='<div class="site-analysis-summary-loading">Preparing Site Analysis…</div>';
     positionSiteAnalysisPopup(false);
-    requestAnimationFrame(()=>renderSiteAnalysisCheckSurrounding());
-  }
-
-  async function renderSiteAnalysisCheckSurrounding(){
-    const host=el('siteAnalysisCheckSurroundingHost');
-    const mapEl=el('siteAnalysisCheckSurroundingMap');
-    if(!host||!mapEl||!state.activeGeographicCentre)return;
-    if(state.siteAnalysisCheckSurrounding?.map){
-      state.siteAnalysisCheckSurrounding.map.remove();
-      state.siteAnalysisCheckSurrounding=null;
-    }
-    const circle=state.circleSelection?.circle;
-    const center=circle?.getLatLng?.() || L.latLng(Number(state.activeGeographicCentre.lat),Number(state.activeGeographicCentre.lng));
-    const innerRadius=Math.max(10,Number(circle?.getRadius?.()||0));
-    const requestedOuterKm=Math.max(0.1,Number(el('rxSiteAnalysisOuterRadius')?.value)||2);
-    const outerRadius=Math.max(innerRadius,requestedOuterKm*1000);
-    const childMap=L.map(mapEl,{zoomControl:true,preferCanvas:true,scrollWheelZoom:true,attributionControl:true});
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(childMap);
-    const layer=L.layerGroup().addTo(childMap);
-    L.circle(center,{radius:outerRadius,color:'#d33e46',weight:2,opacity:1,fillColor:'#d33e46',fillOpacity:.018,interactive:false}).addTo(layer);
-    L.circle(center,{radius:innerRadius,color:'#ffffff',weight:2,opacity:.95,fill:false,interactive:false}).addTo(layer);
-    const axisSegments=[[0,180],[90,270]];
-    for(const bearingPair of axisSegments){
-      const a1=rxCheckSurroundingDestination(center,innerRadius,bearingPair[0]);
-      const a2=rxCheckSurroundingDestination(center,outerRadius,bearingPair[0]);
-      const b1=rxCheckSurroundingDestination(center,innerRadius,bearingPair[1]);
-      const b2=rxCheckSurroundingDestination(center,outerRadius,bearingPair[1]);
-      L.polyline([a1,a2],{color:'#d33e46',weight:2,opacity:1,interactive:false,lineCap:'butt'}).addTo(layer);
-      L.polyline([b1,b2],{color:'#d33e46',weight:2,opacity:1,interactive:false,lineCap:'butt'}).addTo(layer);
-    }
-    const labels=['NE','SE','SW','NW'];
-    [45,135,225,315].forEach((bearing,i)=>{
-      const point=rxCheckSurroundingDestination(center,outerRadius*.72,bearing);
-      L.marker(point,{icon:L.divIcon({className:'rx-surrounding-label-wrap',html:`<div class="rx-surrounding-label">${labels[i]}</div>`,iconSize:[54,30],iconAnchor:[27,15]}),interactive:false,zIndexOffset:1200}).addTo(layer);
-    });
-    try{
-      const result=await rxCheckSurroundingAnalyzeRegion(center,innerRadius/1000,outerRadius/1000);
-      const configs=[
-        {key:'NW',angle:225,rotation:-1.0}, {key:'NE',angle:315,rotation:1.0},
-        {key:'SW',angle:135,rotation:-.8}, {key:'SE',angle:45,rotation:.8}
-      ];
-      const labelsMap={retail:'Retail',food:'Food / Leisure',health:'Health / Serv',community:'Community',competitor:'Competitor'};
-      const rows=(q)=>`
-        <div class="rx-q-row"><span>${labelsMap.retail}</span><span>${fmtInt(q.retail)} / ${q.retailDensity.toFixed(1)}</span></div>
-        <div class="rx-q-row"><span>${labelsMap.food}</span><span>${fmtInt(q.food)} / ${q.foodDensity.toFixed(1)}</span></div>
-        <div class="rx-q-row"><span>${labelsMap.health}</span><span>${fmtInt(q.health)} / ${q.healthDensity.toFixed(1)}</span></div>
-        <div class="rx-q-row"><span>${labelsMap.community}</span><span>${fmtInt(q.community)} / ${q.communityDensity.toFixed(1)}</span></div>
-        <div class="rx-q-row"><span>${labelsMap.competitor}</span><span>${fmtInt(q.competitor)} / ${q.competitorDensity.toFixed(1)}</span></div>`;
-      configs.forEach(cfg=>{
-        const q=result.quadrants[cfg.key];
-        const pathId=`site-summary-corner-path-${cfg.key.toLowerCase()}`;
-        const corner=`<svg class="rx-corner-label" viewBox="0 0 92 104" aria-hidden="true"><defs><path id="${pathId}" d="M 5 12 H 72 Q 82 12 82 22 V 95"></path></defs><text class="rx-corner-label-halo"><textPath href="#${pathId}" startOffset="0%">${fmtInt(q.population65Plus)}&#160;&#160;&#160;65+ population</textPath></text><text class="rx-corner-label-core"><textPath href="#${pathId}" startOffset="0%">${fmtInt(q.population65Plus)}&#160;&#160;&#160;65+ population</textPath></text></svg>`;
-        const html=`<div class="rx-quadrant-card" style="transform:rotate(${cfg.rotation}deg)">${corner}<div class="rx-quadrant-card-title">${cfg.key}</div><div class="rx-quadrant-card-area">${result.areaKm2.toFixed(2)} km² SURROUNDING</div><div class="rx-q-rows">${rows(q)}</div><div class="rx-quadrant-card-total"><span>TOTAL</span><span>${fmtInt(q.total)} / ${q.density.toFixed(1)}</span></div></div>`;
-        const marker=L.marker(center,{icon:rxCheckSurroundingCardIcon(html,{dx:0,dy:0,rotation:cfg.rotation}),interactive:false,zIndexOffset:1500}).addTo(layer);
-        marker._rxCardHtml=html;
-      });
-      const title=L.marker(center,{icon:L.divIcon({className:'rx-surrounding-title-wrap',html:'<div class="rx-surrounding-title">SURROUNDING / 4 QUADRANTS</div>',iconSize:[260,32],iconAnchor:[130,16]}),interactive:false,zIndexOffset:1501}).addTo(layer);
-      childMap.fitBounds(L.circle(center,{radius:outerRadius}).getBounds(),{padding:[95,145],maxZoom:17});
-      const positionCards=()=>{
-        const centrePoint=childMap.latLngToContainerPoint(center);
-        const edgePoint=childMap.latLngToContainerPoint(rxCheckSurroundingDestination(center,innerRadius,45));
-        const innerScreenRadius=Math.max(0,Math.hypot(edgePoint.x-centrePoint.x,edgePoint.y-centrePoint.y));
-        const iconWidth=205,iconHeight=142;
-        const halfDiagonal=Math.hypot(iconWidth/2,iconHeight/2);
-        const radialDistance=Math.max(innerScreenRadius+halfDiagonal+28,155);
-        const configs2=[{angle:225},{angle:315},{angle:135},{angle:45}];
-        const cards=layer.getLayers().filter(x=>x instanceof L.Marker&&x._rxCardHtml);
-        cards.forEach((marker,index)=>{const rad=configs2[index].angle*Math.PI/180;const dx=Math.cos(rad)*radialDistance;const dy=Math.sin(rad)*radialDistance;marker.setIcon(rxCheckSurroundingCardIcon(marker._rxCardHtml,{dx,dy,rotation:0}));});
-      };
-      childMap.whenReady(positionCards);
-      childMap.on('zoomend move resize',positionCards);
-      state.siteAnalysisCheckSurrounding={map:childMap,layer,result,center,innerRadius,outerRadius};
-    }catch(err){
+    renderSiteAnalysisCheckSurrounding().catch(err=>{
       console.error('Site Analysis Check Surrounding render failed',err);
-      mapEl.innerHTML='<div class="site-analysis-check-surrounding-error">Unable to render Check Surrounding.</div>';
-      childMap.remove();
-    }
+      const b=popup.card.querySelector('.site-analysis-popup-body');
+      if(b)b.innerHTML='<div class="site-analysis-summary-error">Unable to render Check Surrounding.</div>';
+    });
   }
   function closeSiteAnalysisPopup(){
+    rxSiteAnalysisDestroyCheckMap();
     const popup=state.siteAnalysisPopup;
     if(!popup)return;
-    if(state.siteAnalysisCheckSurrounding?.map){state.siteAnalysisCheckSurrounding.map.remove();state.siteAnalysisCheckSurrounding=null;}
     popup.layer.classList.remove('open');
     popup.layer.setAttribute('aria-hidden','true');
   }
