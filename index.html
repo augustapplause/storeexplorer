@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Store Explorer v1.430</title>
+  <title>Store Explorer v1.431</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-      <link rel="stylesheet" href="styles.css?v=1.430" />
+      <link rel="stylesheet" href="styles.css?v=1.431" />
 </head>
 <body>
   <header class="topbar">
     <div class="header-main">
       <div class="header-copy">
-        <h1><span>Store Explorer <span class="version-badge">v1.430</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
+        <h1><span>Store Explorer <span class="version-badge">v1.431</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
         <div class="subtitle">Geographic store performance + census context <span id="headerCensusStatus" class="header-census-status hidden" aria-label="Census query shape active"><span id="headerCensusIcon" class="header-census-icon" aria-hidden="true"></span><span id="headerCensusShapeValue">—</span></span></div>
       </div>
       <div class="ticker-wrap" aria-label="Ticker metrics">
@@ -106,7 +106,7 @@
           </div>
         </form>
         <div id="storeJumpStatus" class="status muted"></div>
-        <div id="geoStatus" class="status muted">Pan and zoom the map freely. Draw a Census Query shape to calculate Census data.</div>
+        <button id="analyzeSiteBtn" type="button" class="site-analysis-launch-button" disabled>Analyze Site</button><span id="geoStatus" class="visually-hidden" aria-live="polite">Pan and zoom the map freely. Draw a Census Query shape to calculate Census data.</span>
       </section>
 
       <section class="panel-card filter-dataset-card">
@@ -343,6 +343,17 @@
     </div>
   </form>
 </dialog>
+
+  <div id="siteAnalysisPopupLayer" class="site-analysis-popup-layer" aria-hidden="true">
+    <section id="siteAnalysisPopup" class="site-analysis-popup" aria-label="Site Analysis">
+      <div class="site-analysis-popup-head">
+        <strong>Site Analysis</strong>
+        <button id="siteAnalysisPopupClose" type="button" class="site-analysis-popup-close" aria-label="Close Site Analysis">X</button>
+      </div>
+      <div class="site-analysis-popup-body"></div>
+      <div class="site-analysis-popup-resize-handle" aria-label="Resize Site Analysis window" role="presentation"></div>
+    </section>
+  </div>
 
   <dialog id="distributionDialog" class="config-dialog">
     <form method="dialog">

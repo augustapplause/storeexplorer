@@ -123,7 +123,7 @@
   const state = {
     rows: [], headers: [], types: {}, columns: {}, fileName: null,
     primaryTabs: [], filterSourceTabIndex: 0, filterSourceRowLookup: new Map(), popupTabConfigs: [], popupTabDrafts: [], popupTabSelected: {tab:0,r:0,c:0}, popupTabSelectionAnchor: {tab:0,r:0,c:0},
-    subjects: [], groups: [], distributionSubject: null, distributionBinKey: null, distributionSubject2: null, distributionBinKey2: null, distributionDialogTarget: 1, filters: [], filterDraft: [], filterValuePickerIndex: null, selectedStoreColumns: [], popupConfig: [], popupConfigDraft: [], popupHeader: null, popupHeaderDraft: null, popupCensusCache: new Map(), filterCensusCache: new WeakMap(), popupQuartileDistributionCache: new Map(), populationCalcStatusDepth: 0, populationCalcStatusFrame: 0, popupRenderToken: 0, popupTickerMetrics: [], popupTickerDraft: [], popupTickerPlaying:true, popupTickerIndex:0, popupTickerTimer:null, popupQuartileValues:{} , subjectVirtualCache:new WeakMap(), subjectDistributionPopup:null, subjectDistributionAnchor:null, subjectDistributionBuckets:6, subjectDistributionIndex:null, subjectDistributionWindow:{x:null,y:null,width:null,height:null}, subjectDistributionPointer:{mode:null,pointerId:null,startX:0,startY:0,startLeft:0,startTop:0,startWidth:0,startHeight:0},
+    subjects: [], groups: [], distributionSubject: null, distributionBinKey: null, distributionSubject2: null, distributionBinKey2: null, distributionDialogTarget: 1, filters: [], filterDraft: [], filterValuePickerIndex: null, selectedStoreColumns: [], popupConfig: [], popupConfigDraft: [], popupHeader: null, popupHeaderDraft: null, popupCensusCache: new Map(), filterCensusCache: new WeakMap(), popupQuartileDistributionCache: new Map(), populationCalcStatusDepth: 0, populationCalcStatusFrame: 0, popupRenderToken: 0, popupTickerMetrics: [], popupTickerDraft: [], popupTickerPlaying:true, popupTickerIndex:0, popupTickerTimer:null, popupQuartileValues:{} , subjectVirtualCache:new WeakMap(), subjectDistributionPopup:null, subjectDistributionAnchor:null, subjectDistributionBuckets:6, subjectDistributionIndex:null, subjectDistributionWindow:{x:null,y:null,width:null,height:null}, subjectDistributionPointer:{mode:null,pointerId:null,startX:0,startY:0,startLeft:0,startTop:0,startWidth:0,startHeight:0}, siteAnalysisPopup:null, siteAnalysisWindow:{x:null,y:null,width:null,height:null}, siteAnalysisPointer:{mode:null,pointerId:null,startX:0,startY:0,startLeft:0,startTop:0,startWidth:0,startHeight:0},
     selection: {type:'national', name:'Canada', feature:null, provinceCode:null, radius:null},
     censusTotalPopulation:null, censusPopulation65Plus:null,
     activeGeographicCentre: null,
@@ -1282,6 +1282,8 @@
     rxCheckSurroundingUpdateUi();
   }
 
+  if(!document.body.dataset.siteAnalysisEscapeBound){document.body.dataset.siteAnalysisEscapeBound='1';document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!state.siteAnalysisPopup?.layer?.classList.contains('open'))return;if(e.key==='Escape'&&state.siteAnalysisPopup?.layer?.classList.contains('open')){e.preventDefault();e.stopPropagation();closeSiteAnalysisPopup();}},true);}
+
   function rxCheckSurroundingWire(){
     const button=el('rxCheckSurroundingBtn');
     if(!document.body.dataset.rxCheckSurroundingEscapeBound){
@@ -1572,12 +1574,14 @@
     state.activeGeographicCentre={lat:ll.lat,lng:ll.lng,source,label:String(label||'')};
     clearRegressionFrontSalesResult();
     rxSiteUpdateActiveCentreUi();
+    updateSiteAnalysisButtonState();
   }
 
   function clearActiveGeographicCentre(){
     state.activeGeographicCentre=null;
     clearRegressionFrontSalesResult();
     rxSiteUpdateActiveCentreUi();
+    updateSiteAnalysisButtonState();
   }
 
   function updateActiveGeographicCentreFromShape(){
@@ -3343,6 +3347,110 @@
   function avg(vals){return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:NaN;}
   function median(vals){if(!vals.length)return NaN;const a=[...vals].sort((x,y)=>x-y),m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
 
+  // ---------- Site Analysis popup shell ----------
+  function ensureSiteAnalysisPopup(){
+    if(state.siteAnalysisPopup) return state.siteAnalysisPopup;
+    const layer=el('siteAnalysisPopupLayer');
+    const card=el('siteAnalysisPopup');
+    if(!layer||!card) return null;
+    const close=el('siteAnalysisPopupClose');
+    close?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeSiteAnalysisPopup();});
+    layer.addEventListener('click',e=>{if(e.target===layer)closeSiteAnalysisPopup();});
+    bindSiteAnalysisWindowPointer(card);
+    window.addEventListener('resize',()=>{if(state.siteAnalysisPopup?.layer.classList.contains('open'))positionSiteAnalysisPopup(true);},{passive:true});
+    state.siteAnalysisPopup={layer,card};
+    return state.siteAnalysisPopup;
+  }
+  function clampSiteAnalysisWindow(rect){
+    const minWidth=Math.min(560,Math.max(420,window.innerWidth-40));
+    const minHeight=Math.min(420,Math.max(320,window.innerHeight-40));
+    const maxWidth=Math.max(minWidth,window.innerWidth-20);
+    const maxHeight=Math.max(minHeight,window.innerHeight-20);
+    const width=Math.max(minWidth,Math.min(maxWidth,Number(rect.width)||0));
+    const height=Math.max(minHeight,Math.min(maxHeight,Number(rect.height)||0));
+    const maxLeft=Math.max(10,window.innerWidth-width-10);
+    const maxTop=Math.max(10,window.innerHeight-height-10);
+    return {left:Math.max(10,Math.min(maxLeft,Number(rect.left)||10)),top:Math.max(10,Math.min(maxTop,Number(rect.top)||10)),width,height};
+  }
+  function applySiteAnalysisWindow(rect){
+    const popup=state.siteAnalysisPopup;
+    if(!popup?.card)return;
+    const clamped=clampSiteAnalysisWindow(rect);
+    popup.card.style.width=`${Math.round(clamped.width)}px`;
+    popup.card.style.height=`${Math.round(clamped.height)}px`;
+    popup.card.style.left=`${Math.round(clamped.left)}px`;
+    popup.card.style.top=`${Math.round(clamped.top)}px`;
+    state.siteAnalysisWindow={x:clamped.left,y:clamped.top,width:clamped.width,height:clamped.height};
+  }
+  function positionSiteAnalysisPopup(preserveWindow=false){
+    const popup=ensureSiteAnalysisPopup();
+    if(!popup)return;
+    popup.layer.classList.add('open');
+    popup.layer.setAttribute('aria-hidden','false');
+    if(preserveWindow && Number.isFinite(state.siteAnalysisWindow.x) && Number.isFinite(state.siteAnalysisWindow.y) && Number.isFinite(state.siteAnalysisWindow.width) && Number.isFinite(state.siteAnalysisWindow.height)){
+      applySiteAnalysisWindow(state.siteAnalysisWindow);
+      return;
+    }
+    const left=Math.floor(window.innerWidth*0.5);
+    const top=72;
+    const right=20;
+    const bottom=20;
+    const width=Math.max(560,window.innerWidth-left-right);
+    const height=Math.max(420,window.innerHeight-top-bottom);
+    applySiteAnalysisWindow({left,top,width,height});
+  }
+  function openSiteAnalysisPopup(){
+    if(!state.activeGeographicCentre)return;
+    const popup=ensureSiteAnalysisPopup();
+    if(!popup)return;
+    const body=popup.card.querySelector('.site-analysis-popup-body');
+    if(body)body.innerHTML='';
+    positionSiteAnalysisPopup(false);
+  }
+  function closeSiteAnalysisPopup(){
+    const popup=state.siteAnalysisPopup;
+    if(!popup)return;
+    popup.layer.classList.remove('open');
+    popup.layer.setAttribute('aria-hidden','true');
+  }
+  function bindSiteAnalysisWindowPointer(card){
+    card.addEventListener('pointerdown',siteAnalysisPointerDown,{passive:false});
+    card.addEventListener('pointermove',siteAnalysisPointerMove,{passive:false});
+    card.addEventListener('pointerup',siteAnalysisPointerUp,{passive:false});
+    card.addEventListener('pointercancel',siteAnalysisPointerUp,{passive:false});
+    card.addEventListener('lostpointercapture',siteAnalysisPointerUp,{passive:false});
+  }
+  function siteAnalysisPointerDown(e){
+    const card=e.currentTarget;
+    if(!card||e.button!==0||state.siteAnalysisPointer.mode)return;
+    const handle=e.target.closest('.site-analysis-popup-resize-handle');
+    const head=e.target.closest('.site-analysis-popup-head');
+    if(!handle&&!head)return;
+    if(!handle&&e.target.closest('button,input,select,a'))return;
+    const r=card.getBoundingClientRect();
+    state.siteAnalysisPointer={card,mode:handle?'resize':'drag',pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,startLeft:r.left,startTop:r.top,startWidth:r.width,startHeight:r.height};
+    try{card.setPointerCapture(e.pointerId);}catch{}
+    e.preventDefault();e.stopPropagation();
+  }
+  function siteAnalysisPointerMove(e){
+    const p=state.siteAnalysisPointer;
+    if(!p.mode||p.card!==e.currentTarget||p.pointerId!==e.pointerId)return;
+    if(p.mode==='drag')applySiteAnalysisWindow({left:p.startLeft+(e.clientX-p.startX),top:p.startTop+(e.clientY-p.startY),width:p.startWidth,height:p.startHeight});
+    else applySiteAnalysisWindow({left:p.startLeft,top:p.startTop,width:p.startWidth+(e.clientX-p.startX),height:p.startHeight+(e.clientY-p.startY)});
+    e.preventDefault();e.stopPropagation();
+  }
+  function siteAnalysisPointerUp(e){
+    const p=state.siteAnalysisPointer;
+    if(!p.mode||p.card!==e.currentTarget)return;
+    if(Number.isFinite(e.pointerId)&&p.pointerId!==e.pointerId)return;
+    state.siteAnalysisPointer={mode:null,pointerId:null,startX:0,startY:0,startLeft:0,startTop:0,startWidth:0,startHeight:0};
+    if(p.card.hasPointerCapture(p.pointerId))p.card.releasePointerCapture(p.pointerId);
+    e.preventDefault();e.stopPropagation();
+  }
+  function updateSiteAnalysisButtonState(){
+    const button=el('analyzeSiteBtn');
+    if(button)button.disabled=!state.activeGeographicCentre;
+  }
   // ---------- Subjects / Groups ----------
   function normalizeSubjectMetric(m){
     const base=normalizeTickerMetric(m||{});
@@ -7518,6 +7626,7 @@
 
   el('groupsClear').addEventListener('click',()=>renderChecklist('groupsList',[],'group',el('groupSearch').value));
 
+  const analyzeSiteButton=el('analyzeSiteBtn'); if(analyzeSiteButton&&!analyzeSiteButton.dataset.bound){analyzeSiteButton.dataset.bound='1';analyzeSiteButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openSiteAnalysisPopup();});} updateSiteAnalysisButtonState();
   el('groupsApply').addEventListener('click',()=>{state.groups=[...new Set(checkedValues('groupsList'))];state.subjectDistributionSelection=null;state.distributionBinKey=null;state.distributionBinKey2=null;state.selectedGroupKey=null;state.selectedStoreRow=null;refreshConfigUI();updateGroups();updateDistribution();refreshMarkerStyles();});
   el('distributionBtn')?.addEventListener('click',()=>{state.distributionDialogTarget=1;renderDistributionList(el('distributionSearch').value);el('distributionDialog').showModal();});
   el('distributionBtn2')?.addEventListener('click',()=>{state.distributionDialogTarget=2;renderDistributionList(el('distributionSearch').value);el('distributionDialog').showModal();});
