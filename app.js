@@ -3222,10 +3222,10 @@
       applySiteAnalysisWindow(state.siteAnalysisWindow);
       return;
     }
-    const left=Math.floor(window.innerWidth/3);
-    const top=72;
-    const right=20;
-    const bottom=20;
+    const left=0;
+    const top=0;
+    const right=0;
+    const bottom=17;
     const width=Math.max(560,window.innerWidth-left-right);
     const height=Math.max(420,window.innerHeight-top-bottom);
     applySiteAnalysisWindow({left,top,width,height});
@@ -3248,7 +3248,7 @@
 
     rxSiteAnalysisDestroyCheckMap();
     body.insertAdjacentHTML('beforeend',`<section class="site-analysis-summary-section site-analysis-check-section" aria-label="Check Surrounding">
-      <div class="site-analysis-summary-section-title">Check Surrounding</div>
+      <div class="site-analysis-summary-section-title">Compare Hubs</div><div class="site-analysis-summary-section-subtitle">(Counts and density shown on quadrant cards)</div>
       <div class="site-analysis-check-map-scroll"><div id="siteAnalysisCheckMap" class="site-analysis-check-map"></div></div>
     </section>`);
     const mapEl=body.querySelector('#siteAnalysisCheckMap');

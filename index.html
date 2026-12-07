@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Store Explorer v1.444</title>
+  <title>Store Explorer v1.445</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-      <link rel="stylesheet" href="styles.css?v=1.444" />
+      <link rel="stylesheet" href="styles.css?v=1.445" />
 </head>
 <body>
   <header class="topbar">
     <div class="header-main">
       <div class="header-copy">
-        <h1><span>Store Explorer <span class="version-badge">v1.444</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
+        <h1><span>Store Explorer <span class="version-badge">v1.445</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
         <div class="subtitle">Geographic store performance + census context <span id="headerCensusStatus" class="header-census-status hidden" aria-label="Census query shape active"><span id="headerCensusIcon" class="header-census-icon" aria-hidden="true"></span><span id="headerCensusShapeValue">—</span></span></div>
       </div>
       <div class="ticker-wrap" aria-label="Ticker metrics">
@@ -335,12 +335,15 @@
 
   <dialog id="siteAnalysisSettingsDialog" class="config-dialog site-analysis-settings-dialog">
     <form method="dialog">
-      <div class="dialog-header">
+      <div class="dialog-header site-analysis-settings-header">
         <div>
           <h2>Site Analysis Settings</h2>
-          <p>Set the inputs used to prepare the Site Analysis summary. Additional workflow inputs can be added here later.</p>
         </div>
-        <button type="button" class="icon-btn" id="siteAnalysisSettingsClose" aria-label="Close">×</button>
+        <div class="site-analysis-settings-header-actions">
+          <button type="button" class="secondary" id="siteAnalysisSettingsCancel">Cancel</button>
+          <button type="submit" id="siteAnalysisSettingsApply">Analyze Site</button>
+          <button type="button" class="icon-btn" id="siteAnalysisSettingsClose" aria-label="Close">×</button>
+        </div>
       </div>
       <div class="site-analysis-settings-body">
         <div class="site-analysis-settings-group">
@@ -355,10 +358,6 @@
           <label class="site-analysis-settings-field" for="siteAnalysisRegressionWeeklyHours"><span>Weekly Hours</span><input id="siteAnalysisRegressionWeeklyHours" class="site-analysis-settings-number" type="text" inputmode="numeric" aria-label="Regression weekly operating hours"></label>
           <label class="site-analysis-settings-checkbox" for="siteAnalysisRegressionMall"><span>Regional Major Mall</span><input id="siteAnalysisRegressionMall" type="checkbox" aria-label="Regional Major Mall"></label>
         </div>
-      </div>
-      <div class="dialog-footer site-analysis-settings-footer">
-        <button type="button" class="secondary" id="siteAnalysisSettingsCancel">Cancel</button>
-        <button type="submit" id="siteAnalysisSettingsApply">Analyze Site</button>
       </div>
     </form>
   </dialog>
@@ -586,7 +585,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/rbush@4.0.1/rbush.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/proj4@2.22.0/dist/proj4.js" crossorigin=""></script>
-  <script src="app.js?v=1.444"></script>
+  <script src="app.js?v=1.445"></script>
 
 
 </body>
