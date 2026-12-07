@@ -3353,7 +3353,7 @@
     const subjectProvinceCodes=candidateProvinceCodesFromGeography(subjectBoundary);
     const threshold=Number(el('censusThreshold')?.value??10);
     const subjectCensusResult=subjectProvinceCodes.length
-      ? await selectCensusBoundary(subjectBoundary,subjectProvinceCodes,threshold,{boundaryType:'circle',targetCircle:{lat:center.lat,lng:center.lng,radiusMeters:innerRadius},provinceModes:subjectProvinceCodes.map(provinceCode=>({provinceCode,mode:'partial'})),shouldRender:false})
+      ? await selectCensusBoundary(subjectBoundary,subjectProvinceCodes,threshold,{boundaryType:'circle',targetCircle:{lat:center.lat,lng:center.lng,radiusMeters:subjectRadius},provinceModes:subjectProvinceCodes.map(provinceCode=>({provinceCode,mode:'partial'})),shouldRender:false})
       : null;
     const subjectCensus=subjectCensusResult?.aggregate||{};
     const halfKmBoundary=turf.circle([center.lng,center.lat],0.5,{units:'kilometers',steps:360});
