@@ -3222,7 +3222,7 @@
       applySiteAnalysisWindow(state.siteAnalysisWindow);
       return;
     }
-    const left=0;
+    const left=Math.max(0,Math.floor(window.innerWidth/3));
     const top=0;
     const right=0;
     const bottom=17;
