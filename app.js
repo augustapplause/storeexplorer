@@ -1,3 +1,4 @@
+/* v1.442 */
 /* Store Explorer - v1.400
    Financial workbook processing is entirely client-side. Workbook data is never uploaded.
    DA spatial selection is activated only by an explicit Census Query circle or rectangle; province/Canada Census population scopes use precomputed totals; the map viewport governs marker visibility and fallback metric selection:
@@ -3423,7 +3424,7 @@
     const body=popup?.card?.querySelector('.site-analysis-popup-body');
     if(!popup||!body||!result)return false;
     const markup=regressionAttributionMarkup(result);
-    body.insertAdjacentHTML('beforeend',`<section class="site-analysis-summary-section site-analysis-regression-section" aria-label="Regression"><div class="site-analysis-regression-card">${markup}</div></section>`);
+    body.insertAdjacentHTML('beforeend',`<section class="site-analysis-summary-section site-analysis-regression-section" aria-label="Regression"><div class="site-analysis-regression-card"><div class="regression-input-dialog is-attribution site-analysis-regression-frame">${markup}</div></div></section>`);
     return true;
   }
 

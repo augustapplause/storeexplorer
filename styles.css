@@ -1,3 +1,4 @@
+/* v1.442 */
 :root {
   --primary-popup-width:480px;
   --primary-popup-height:244px;
@@ -1772,7 +1773,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .rx-site-summary-subject-halfkm span:first-child{white-space:nowrap;}
 
 
-/* v1.441: right-panel Site Analysis card consolidated into the pre-analysis settings + popup. */
+/* v1.442: right-panel Site Analysis card consolidated into the pre-analysis settings + popup. */
 #rxSiteAnalysisCard{display:none!important;}
 .site-analysis-settings-group{padding:0 0 14px;margin:0 0 14px;border-bottom:1px solid #e2e8ec;}
 .site-analysis-settings-group:last-child{margin-bottom:0;border-bottom:0;padding-bottom:2px;}
@@ -1785,4 +1786,6 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-analysis-regression-section{flex:0 0 auto;padding-top:16px;}
 .site-analysis-regression-section .regression-popup-close{display:none!important;}
 .site-analysis-regression-card{width:100%;box-sizing:border-box;}
+.site-analysis-regression-frame{display:block;position:relative;flex:0 0 560px;width:560px;max-width:560px;margin:0;box-sizing:border-box;overflow:visible;}
+.site-analysis-regression-frame .regression-attribution-card{width:100%;box-sizing:border-box;}
 .site-analysis-check-section{flex:0 0 auto;}
