@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Store Explorer v1.437</title>
+  <title>Store Explorer v1.439</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-      <link rel="stylesheet" href="styles.css?v=1.437" />
+      <link rel="stylesheet" href="styles.css?v=1.439" />
 </head>
 <body>
   <header class="topbar">
     <div class="header-main">
       <div class="header-copy">
-        <h1><span>Store Explorer <span class="version-badge">v1.437</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
+        <h1><span>Store Explorer <span class="version-badge">v1.439</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
         <div class="subtitle">Geographic store performance + census context <span id="headerCensusStatus" class="header-census-status hidden" aria-label="Census query shape active"><span id="headerCensusIcon" class="header-census-icon" aria-hidden="true"></span><span id="headerCensusShapeValue">—</span></span></div>
       </div>
       <div class="ticker-wrap" aria-label="Ticker metrics">
@@ -344,6 +344,31 @@
   </form>
 </dialog>
 
+  <dialog id="siteAnalysisSettingsDialog" class="config-dialog site-analysis-settings-dialog">
+    <form method="dialog">
+      <div class="dialog-header">
+        <div>
+          <h2>Site Analysis Settings</h2>
+          <p>Set the inputs used to prepare the Site Analysis summary. Additional workflow inputs can be added here later.</p>
+        </div>
+        <button type="button" class="icon-btn" id="siteAnalysisSettingsClose" aria-label="Close">×</button>
+      </div>
+      <div class="site-analysis-settings-body">
+        <label class="site-analysis-settings-field" for="siteAnalysisOuterRadius">
+          <span>Check Surrounding outer radius</span>
+          <span class="site-analysis-settings-input-wrap">
+            <input id="siteAnalysisOuterRadius" type="number" min="0.1" step="0.1" value="2.0" inputmode="decimal" aria-label="Check Surrounding outer radius in kilometres">
+            <span>km</span>
+          </span>
+        </label>
+      </div>
+      <div class="dialog-footer site-analysis-settings-footer">
+        <button type="button" class="secondary" id="siteAnalysisSettingsCancel">Cancel</button>
+        <button type="submit" id="siteAnalysisSettingsApply">Analyze Site</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="siteAnalysisPopupLayer" class="site-analysis-popup-layer" aria-hidden="true">
     <section id="siteAnalysisPopup" class="site-analysis-popup" aria-label="Site Analysis">
       <div class="site-analysis-popup-head">
@@ -567,7 +592,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/rbush@4.0.1/rbush.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/proj4@2.22.0/dist/proj4.js" crossorigin=""></script>
-  <script src="app.js?v=1.437"></script>
+  <script src="app.js?v=1.439"></script>
 
 
 </body>
