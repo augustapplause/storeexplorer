@@ -3396,7 +3396,7 @@
       applySiteAnalysisWindow(state.siteAnalysisWindow);
       return;
     }
-    const left=Math.floor(window.innerWidth*0.5);
+    const left=Math.floor(window.innerWidth/3);
     const top=72;
     const right=20;
     const bottom=20;
@@ -3578,8 +3578,11 @@
         marker.setIcon(rxCheckSurroundingCardIcon(marker._rxCardHtml,{dx,dy,rotation:configs[index].rotation}));
       });
       if(overlay.subjectMarker){
-        const subjectDistance=radialDistance+115;
-        overlay.subjectMarker.setIcon(rxSiteAnalysisSubjectCardIcon(subjectCardHtml,{dx:subjectDistance,dy:0}));
+        const rightCardDx=Math.max(...localConfigs.filter(cfg=>cfg.angle===315||cfg.angle===45).map(cfg=>Math.cos(cfg.angle*Math.PI/180)*radialDistance));
+        const subjectWidth=245;
+        const subjectGap=24;
+        const subjectDx=rightCardDx + (205/2) + subjectGap + (subjectWidth/2);
+        overlay.subjectMarker.setIcon(rxSiteAnalysisSubjectCardIcon(subjectCardHtml,{dx:subjectDx,dy:0}));
       }
       if(overlay.titleMarker)overlay.titleMarker.setLatLng(center);
     };
@@ -3644,7 +3647,8 @@
     if(!handle&&!head)return;
     if(!handle&&e.target.closest('button,input,select,a'))return;
     const r=card.getBoundingClientRect();
-    state.siteAnalysisPointer={card,mode:handle?'resize':'drag',pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,startLeft:r.left,startTop:r.top,startWidth:r.width,startHeight:r.height};
+    const corner=handle?.dataset?.resizeCorner||null;
+    state.siteAnalysisPointer={card,mode:handle?'resize':'drag',corner,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,startLeft:r.left,startTop:r.top,startWidth:r.width,startHeight:r.height};
     try{card.setPointerCapture(e.pointerId);}catch{}
     e.preventDefault();e.stopPropagation();
   }
@@ -3652,14 +3656,26 @@
     const p=state.siteAnalysisPointer;
     if(!p.mode||p.card!==e.currentTarget||p.pointerId!==e.pointerId)return;
     if(p.mode==='drag')applySiteAnalysisWindow({left:p.startLeft+(e.clientX-p.startX),top:p.startTop+(e.clientY-p.startY),width:p.startWidth,height:p.startHeight});
-    else applySiteAnalysisWindow({left:p.startLeft,top:p.startTop,width:p.startWidth+(e.clientX-p.startX),height:p.startHeight+(e.clientY-p.startY)});
+    else {
+      const dx=e.clientX-p.startX, dy=e.clientY-p.startY;
+      let left=p.startLeft, top=p.startTop, width=p.startWidth, height=p.startHeight;
+      if(p.corner?.includes('e')) width=p.startWidth+dx;
+      if(p.corner?.includes('w')){width=p.startWidth-dx;left=p.startLeft+dx;}
+      if(p.corner?.includes('s')) height=p.startHeight+dy;
+      if(p.corner?.includes('n')){height=p.startHeight-dy;top=p.startTop+dy;}
+      const minWidth=Math.min(560,Math.max(420,window.innerWidth-40));
+      const minHeight=Math.min(420,Math.max(320,window.innerHeight-40));
+      if(width<minWidth){if(p.corner?.includes('w'))left=p.startLeft+(p.startWidth-minWidth);width=minWidth;}
+      if(height<minHeight){if(p.corner?.includes('n'))top=p.startTop+(p.startHeight-minHeight);height=minHeight;}
+      applySiteAnalysisWindow({left,top,width,height});
+    }
     e.preventDefault();e.stopPropagation();
   }
   function siteAnalysisPointerUp(e){
     const p=state.siteAnalysisPointer;
     if(!p.mode||p.card!==e.currentTarget)return;
     if(Number.isFinite(e.pointerId)&&p.pointerId!==e.pointerId)return;
-    state.siteAnalysisPointer={mode:null,pointerId:null,startX:0,startY:0,startLeft:0,startTop:0,startWidth:0,startHeight:0};
+    state.siteAnalysisPointer={mode:null,corner:null,pointerId:null,startX:0,startY:0,startLeft:0,startTop:0,startWidth:0,startHeight:0};
     if(p.card.hasPointerCapture(p.pointerId))p.card.releasePointerCapture(p.pointerId);
     e.preventDefault();e.stopPropagation();
   }
