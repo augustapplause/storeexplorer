@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Store Explorer v1.442</title>
+  <title>Store Explorer v1.443</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-      <link rel="stylesheet" href="styles.css?v=1.442" />
+      <link rel="stylesheet" href="styles.css?v=1.443" />
 </head>
 <body>
   <header class="topbar">
     <div class="header-main">
       <div class="header-copy">
-        <h1><span>Store Explorer <span class="version-badge">v1.442</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
+        <h1><span>Store Explorer <span class="version-badge">v1.443</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
         <div class="subtitle">Geographic store performance + census context <span id="headerCensusStatus" class="header-census-status hidden" aria-label="Census query shape active"><span id="headerCensusIcon" class="header-census-icon" aria-hidden="true"></span><span id="headerCensusShapeValue">—</span></span></div>
       </div>
       <div class="ticker-wrap" aria-label="Ticker metrics">
@@ -345,7 +345,8 @@
       <div class="site-analysis-settings-body">
         <div class="site-analysis-settings-group">
           <div class="site-analysis-settings-group-title">Surrounding analysis</div>
-          <label class="site-analysis-settings-field" for="siteAnalysisOuterRadius"><span>Surrounding analysis radius</span><span class="site-analysis-settings-input-wrap"><input id="siteAnalysisOuterRadius" type="number" min="0.1" step="0.1" value="2.0" inputmode="decimal" aria-label="Surrounding analysis radius in kilometres"><span>km</span></span></label>
+          <label class="site-analysis-settings-field" for="siteAnalysisInnerRadius"><span>Inner surrounding radius</span><span class="site-analysis-settings-input-wrap"><input id="siteAnalysisInnerRadius" type="number" min="0.1" step="0.1" value="2.0" inputmode="decimal" aria-label="Inner surrounding radius in kilometres"><span>km</span></span></label>
+          <label class="site-analysis-settings-field" for="siteAnalysisOuterRadius"><span>Outer surrounding radius</span><span class="site-analysis-settings-input-wrap"><input id="siteAnalysisOuterRadius" type="number" min="0.1" step="0.1" value="3.0" inputmode="decimal" aria-label="Outer surrounding radius in kilometres"><span>km</span></span></label>
         </div>
         <div class="site-analysis-settings-group">
           <div class="site-analysis-settings-group-title">Regression</div>
@@ -585,7 +586,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/rbush@4.0.1/rbush.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/proj4@2.22.0/dist/proj4.js" crossorigin=""></script>
-  <script src="app.js?v=1.442"></script>
+  <script src="app.js?v=1.443"></script>
 
 
 </body>

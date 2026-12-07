@@ -1,4 +1,4 @@
-/* v1.442 */
+/* v1.443 */
 /* Store Explorer - v1.400
    Financial workbook processing is entirely client-side. Workbook data is never uploaded.
    DA spatial selection is activated only by an explicit Census Query circle or rectangle; province/Canada Census population scopes use precomputed totals; the map viewport governs marker visibility and fallback metric selection:
@@ -150,7 +150,7 @@
     daActivationTrigger: null,
     daRefreshTimer:null, daProvinceCacheKey:null, daProvinceCache:null, daDelayMs:500, navigationDaSuppressed:false, censusShapeHandleDragActive:false, censusShapeHandlePendingReason:null,
     censusRequestId:0, censusScopeGeneration:0, censusTotalPopulation:null, searchToken:0, headerGeoRequestId:0, headerGeoTimer:null, popupQuartileDraftChanged:false, tickerMetrics:[], tickerPlaying:true, tickerOffset:0, tickerDragStart:null, tickerPointerId:null, tickerLoopWidth:0, tickerAnimationFrame:null, tickerLastTime:null, tickerSpeed:70, tickerConfigDraft:[], tickerConfigDraftSpeed:70,
-    rxSiteAnalysis:{enabled:false,modelReady:false,modelPromise:null,model:null,subject:null,overlay:null,detailMode:'density',analysisOuterKm:2.0,regressionInputs:{beauty:'COSM OPEN SELL',grossArea:16000,weeklyHours:98,regionalMajorMall:false}}, regressionFrontSales:{popup:null,lastEstimate:null,lastInputs:null,pending:false} 
+    rxSiteAnalysis:{enabled:false,modelReady:false,modelPromise:null,model:null,subject:null,overlay:null,detailMode:'density',analysisInnerKm:null,analysisOuterKm:null,analysisRadiiCustomized:false,regressionInputs:{beauty:'COSM OPEN SELL',grossArea:16000,weeklyHours:98,regionalMajorMall:false}}, regressionFrontSales:{popup:null,lastEstimate:null,lastInputs:null,pending:false} 
   };
 
   seedEmbeddedMenuDefaults();
@@ -3116,10 +3116,20 @@
   function median(vals){if(!vals.length)return NaN;const a=[...vals].sort((x,y)=>x-y),m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
 
   // ---------- Site Analysis popup shell ----------
+  function getSiteAnalysisDefaultRadii(){
+    const subjectRadiusKm=state.circleSelection?.circle ? Math.max(0.1,Number(state.circleSelection.circle.getRadius())/1000) : 1;
+    return {innerKm:subjectRadiusKm+1,outerKm:subjectRadiusKm+2};
+  }
   function syncSiteAnalysisRadiusInputs(){
-    const value=Math.max(0.1,Number(state.rxSiteAnalysis.analysisOuterKm)||2);
-    const settings=el('siteAnalysisOuterRadius');
-    if(settings)settings.value=value.toFixed(1);
+    const defaults=getSiteAnalysisDefaultRadii();
+    const innerValue=state.rxSiteAnalysis.analysisRadiiCustomized && Number.isFinite(Number(state.rxSiteAnalysis.analysisInnerKm))
+      ? Number(state.rxSiteAnalysis.analysisInnerKm) : defaults.innerKm;
+    const outerValue=state.rxSiteAnalysis.analysisRadiiCustomized && Number.isFinite(Number(state.rxSiteAnalysis.analysisOuterKm))
+      ? Number(state.rxSiteAnalysis.analysisOuterKm) : defaults.outerKm;
+    const inner=el('siteAnalysisInnerRadius');
+    const outer=el('siteAnalysisOuterRadius');
+    if(inner)inner.value=innerValue.toFixed(1);
+    if(outer)outer.value=outerValue.toFixed(1);
     const r=state.rxSiteAnalysis.regressionInputs||{};
     const beautySelect=el('siteAnalysisRegressionBeauty');
     if(beautySelect){
@@ -3132,7 +3142,7 @@
   }
   function openSiteAnalysisSettings(){
     const dialog=el('siteAnalysisSettingsDialog');
-    const input=el('siteAnalysisOuterRadius');
+    const input=el('siteAnalysisInnerRadius');
     if(!dialog)return;
     syncSiteAnalysisRadiusInputs();
     input?.focus();
@@ -3143,17 +3153,26 @@
     if(dialog?.open)dialog.close();
   }
   function applySiteAnalysisSettings(){
-    const input=el('siteAnalysisOuterRadius');
-    const value=Math.max(0.1,Number(input?.value)||2);
+    const innerInput=el('siteAnalysisInnerRadius');
+    const outerInput=el('siteAnalysisOuterRadius');
+    const defaults=getSiteAnalysisDefaultRadii();
+    const inner=Math.max(0.1,Number(innerInput?.value)||defaults.innerKm);
+    const outer=Math.max(0.1,Number(outerInput?.value)||defaults.outerKm);
     const beauty=el('siteAnalysisRegressionBeauty')?.value||regressionDefaultBeauty();
     const gross=Number(String(el('siteAnalysisRegressionGrossArea')?.value||'').replace(/,/g,''));
     const hours=Number(String(el('siteAnalysisRegressionWeeklyHours')?.value||'').replace(/,/g,''));
     const regionalMajorMall=!!el('siteAnalysisRegressionMall')?.checked;
+    if(!Number.isFinite(inner)||inner<=0||!Number.isFinite(outer)||outer<=inner){
+      window.alert('Enter valid surrounding radii with the outer radius greater than the inner radius.');
+      return;
+    }
     if(!Number.isFinite(gross)||gross<=0||!Number.isFinite(hours)||hours<=0){
       window.alert('Enter valid gross square feet and weekly hours before running Site Analysis.');
       return;
     }
-    state.rxSiteAnalysis.analysisOuterKm=value;
+    state.rxSiteAnalysis.analysisInnerKm=inner;
+    state.rxSiteAnalysis.analysisOuterKm=outer;
+    state.rxSiteAnalysis.analysisRadiiCustomized=Math.abs(inner-defaults.innerKm)>0.0001||Math.abs(outer-defaults.outerKm)>0.0001;
     state.rxSiteAnalysis.regressionInputs={beauty,grossArea:gross,weeklyHours:hours,regionalMajorMall};
     syncSiteAnalysisRadiusInputs();
     closeSiteAnalysisSettings();
@@ -3222,7 +3241,7 @@
     if(popup)popup.checkSurroundingOverlay=null;
   }
 
-  async function rxSiteAnalysisRenderCheckSurroundingIntoPopup(result, center, innerRadius, outerRadius){
+  async function rxSiteAnalysisRenderCheckSurroundingIntoPopup(result, center, subjectRadius, innerRadius, outerRadius){
     const popup=state.siteAnalysisPopup;
     const body=popup?.card?.querySelector('.site-analysis-popup-body');
     if(!popup||!body||!result||!center)return false;
@@ -3272,8 +3291,9 @@
     dimRedraw();
     overlay.dimElement=dimElement; overlay.dimRedraw=dimRedraw;
 
-    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:outerRadius,color:'#d33e46',weight:2,opacity:1,fillColor:'#d33e46',fillOpacity:.018,interactive:false}).addTo(layer);
-    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:innerRadius,color:'#d33e46',weight:3,opacity:1,fill:false,interactive:false}).addTo(layer);
+    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:subjectRadius,color:'#d33e46',weight:3,opacity:1,fill:false,interactive:false}).addTo(layer);
+    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:innerRadius,color:'#2f6b45',weight:2,opacity:1,fill:false,interactive:false}).addTo(layer);
+    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:outerRadius,color:'#2f6b45',weight:2,opacity:1,fill:false,interactive:false}).addTo(layer);
 
     let dist1=null,dist2=null;
     if(state.distributionBinKey!==null && state.distributionSubject){
@@ -3328,7 +3348,7 @@
       marker._rxCardHtml=cardHtml; overlay.annotationMarkers.push(marker);
     });
 
-    const subjectResult=await rxCheckSurroundingAnalyzeRegion(center,0,innerRadius/1000);
+    const subjectResult=await rxCheckSurroundingAnalyzeRegion(center,0,subjectRadius/1000);
     const subjectBoundary=turf.circle([center.lng,center.lat],innerRadius/1000,{units:'kilometers',steps:360});
     const subjectProvinceCodes=candidateProvinceCodesFromGeography(subjectBoundary);
     const threshold=Number(el('censusThreshold')?.value??10);
@@ -3350,7 +3370,7 @@
     for(const q of Object.values(subjectResult.quadrants)){
       for(const key of ['retail','food','health','community','competitor','total'])subjectQ[key]+=Number(q[key])||0;
     }
-    const areaKm2=Math.PI*(innerRadius/1000)*(innerRadius/1000);
+    const areaKm2=Math.PI*(subjectRadius/1000)*(subjectRadius/1000);
     subjectQ.retailDensity=areaKm2?subjectQ.retail/areaKm2:0;
     subjectQ.foodDensity=areaKm2?subjectQ.food/areaKm2:0;
     subjectQ.healthDensity=areaKm2?subjectQ.health/areaKm2:0;
@@ -3369,7 +3389,7 @@
       <div class="rx-q-row"><span>Community</span><span>${fmtInt(subjectQ.community)} / ${subjectQ.communityDensity.toFixed(1)}</span></div>
       <div class="rx-q-row"><span>Competitor</span><span>${fmtInt(subjectQ.competitor)} / ${subjectQ.competitorDensity.toFixed(1)}</span></div>
       <div class="rx-q-row rx-site-summary-subject-halfkm"><span>Population 65+ (0.5 km)</span><span>${halfKm65Plus==null?'—':fmtInt(halfKm65Plus)}</span></div>`;
-    const subjectCardHtml=`<div class="rx-quadrant-card rx-site-summary-subject-card">${subjectCorner}<div class="rx-quadrant-card-title">SUBJECT</div><div class="rx-quadrant-card-area">${(innerRadius/1000).toFixed(2)} km RADIUS</div><div class="rx-q-rows">${subjectRows}</div><div class="rx-quadrant-card-total"><span>TOTAL</span><span>${fmtInt(subjectQ.total)} / ${subjectQ.density.toFixed(1)}</span></div></div>`;
+    const subjectCardHtml=`<div class="rx-quadrant-card rx-site-summary-subject-card">${subjectCorner}<div class="rx-quadrant-card-title">SUBJECT</div><div class="rx-quadrant-card-area">${(subjectRadius/1000).toFixed(2)} km RADIUS</div><div class="rx-q-rows">${subjectRows}</div><div class="rx-quadrant-card-total"><span>TOTAL</span><span>${fmtInt(subjectQ.total)} / ${subjectQ.density.toFixed(1)}</span></div></div>`;
 
     const updateCards=()=>{
       const centrePoint=summaryMap.latLngToContainerPoint(center);
@@ -3412,11 +3432,14 @@
     if(!popup||!state.circleSelection?.circle)return false;
     const circle=state.circleSelection.circle;
     const center=circle.getLatLng();
-    const innerRadius=Math.max(10,Number(circle.getRadius()));
-    const requestedOuterKm=Math.max(0.1,Number(state.rxSiteAnalysis.analysisOuterKm)||2);
-    const outerRadius=Math.max(innerRadius,requestedOuterKm*1000);
+    const subjectRadius=Math.max(10,Number(circle.getRadius()));
+    const defaults=getSiteAnalysisDefaultRadii();
+    const innerKm=state.rxSiteAnalysis.analysisRadiiCustomized && Number.isFinite(Number(state.rxSiteAnalysis.analysisInnerKm)) ? Number(state.rxSiteAnalysis.analysisInnerKm) : defaults.innerKm;
+    const outerKm=state.rxSiteAnalysis.analysisRadiiCustomized && Number.isFinite(Number(state.rxSiteAnalysis.analysisOuterKm)) ? Number(state.rxSiteAnalysis.analysisOuterKm) : defaults.outerKm;
+    const innerRadius=Math.max(subjectRadius,innerKm*1000);
+    const outerRadius=Math.max(innerRadius+1,outerKm*1000);
     const result=await rxCheckSurroundingAnalyzeRegion(center,innerRadius/1000,outerRadius/1000);
-    return rxSiteAnalysisRenderCheckSurroundingIntoPopup(result,center,innerRadius,outerRadius);
+    return rxSiteAnalysisRenderCheckSurroundingIntoPopup(result,center,subjectRadius,innerRadius,outerRadius);
   }
 
   function rxSiteAnalysisRenderRegressionIntoPopup(result){
@@ -7453,7 +7476,7 @@
     if(state.circleSelection?.circle)map.removeLayer(state.circleSelection.circle);
     if(state.rectangleSelection?.label)map.removeLayer(state.rectangleSelection.label);
     if(state.rectangleSelection?.rectangle)map.removeLayer(state.rectangleSelection.rectangle);
-    state.circleSelection=null;state.rectangleSelection=null;state.circleDrawing=null;state.censusShapeDrawing=null;
+    state.circleSelection=null;state.rectangleSelection=null;state.circleDrawing=null;state.censusShapeDrawing=null;state.rxSiteAnalysis.analysisRadiiCustomized=false;state.rxSiteAnalysis.analysisInnerKm=null;state.rxSiteAnalysis.analysisOuterKm=null;
     clearActiveGeographicCentre();
     state.daProvinceCacheKey=null;state.daProvinceCache=null;
     clearCensusGeoSelection();
@@ -7478,7 +7501,7 @@
     if(state.circleSelection?.circle)map.removeLayer(state.circleSelection.circle);
     if(state.rectangleSelection?.label)map.removeLayer(state.rectangleSelection.label);
     if(state.rectangleSelection?.rectangle)map.removeLayer(state.rectangleSelection.rectangle);
-    state.circleSelection=null;state.rectangleSelection=null;state.circleDrawing=null;state.censusShapeDrawing=null;
+    state.circleSelection=null;state.rectangleSelection=null;state.circleDrawing=null;state.censusShapeDrawing=null;state.rxSiteAnalysis.analysisRadiiCustomized=false;state.rxSiteAnalysis.analysisInnerKm=null;state.rxSiteAnalysis.analysisOuterKm=null;
     clearActiveGeographicCentre();
     state.daProvinceCacheKey=null;state.daProvinceCache=null;
     clearDaOverlay();
@@ -7505,7 +7528,7 @@
       L.DomEvent.stopPropagation(e);showCircleHandles();
     });
     const label=makeCircleRadiusLabel(circleEdgeLatLng(center,radius),radius).addTo(map);
-    state.circleSelection={circle,label};
+    state.circleSelection={circle,label};state.rxSiteAnalysis.analysisRadiiCustomized=false;state.rxSiteAnalysis.analysisInnerKm=null;state.rxSiteAnalysis.analysisOuterKm=null;
     circle.__activeCentreLabel=String(centreLabel||'');
     updateActiveGeographicCentreFromShape();
     setCensusScope('circle',{reason, generation:state.censusScopeGeneration});
