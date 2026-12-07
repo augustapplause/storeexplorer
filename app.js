@@ -3466,7 +3466,7 @@
     overlay.dimElement=dimElement; overlay.dimRedraw=dimRedraw;
 
     L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:outerRadius,color:'#d33e46',weight:2,opacity:1,fillColor:'#d33e46',fillOpacity:.018,interactive:false}).addTo(layer);
-    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:innerRadius,color:'#ffffff',weight:2,opacity:.95,fill:false,interactive:false}).addTo(layer);
+    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:innerRadius,color:'#d33e46',weight:3,opacity:1,fill:false,interactive:false}).addTo(layer);
 
     let dist1=null,dist2=null;
     if(state.distributionBinKey!==null && state.distributionSubject){
@@ -3681,7 +3681,7 @@
   }
   function updateSiteAnalysisButtonState(){
     const button=el('analyzeSiteBtn');
-    if(button)button.disabled=!state.activeGeographicCentre;
+    if(button)button.disabled=!state.circleSelection?.circle;
   }
   // ---------- Subjects / Groups ----------
   function normalizeSubjectMetric(m){

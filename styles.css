@@ -1768,6 +1768,6 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .rx-site-summary-subject-card{width:245px;min-height:182px;padding:6px 9px 8px;}
 .rx-site-summary-subject-card .rx-quadrant-card-title{font-size:19px;letter-spacing:.1em;}
 .rx-site-summary-subject-card .rx-quadrant-card-area{font-size:10px;margin-bottom:7px;}
-.rx-site-summary-subject-card .rx-q-row{grid-template-columns:112px minmax(0,1fr);column-gap:14px;font-size:11px;line-height:1.18;}
-.rx-site-summary-subject-card .rx-quadrant-card-total{grid-template-columns:112px 14px minmax(0,1fr);font-size:11px;}
+.rx-site-summary-subject-card .rx-q-row{grid-template-columns:127px minmax(0,1fr);column-gap:14px;font-size:11px;line-height:1.18;}
+.rx-site-summary-subject-card .rx-quadrant-card-total{grid-template-columns:127px 14px minmax(0,1fr);font-size:11px;}
 .rx-site-summary-subject-halfkm span:first-child{white-space:nowrap;}
