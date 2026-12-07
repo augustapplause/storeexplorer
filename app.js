@@ -1194,6 +1194,11 @@
     });
   }
 
+  function rxSiteAnalysisSubjectCardIcon(html,{dx=0,dy=0}={}){
+    const iconWidth=245, iconHeight=182;
+    return L.divIcon({className:'rx-quadrant-card-wrap rx-site-summary-subject-wrap',html,iconSize:[iconWidth,iconHeight],iconAnchor:[iconWidth/2-dx,iconHeight/2-dy]});
+  }
+
   function rxCheckSurroundingUpdateCardPositions(){
     const overlay=state.rxCheckSurrounding?.overlay;
     if(!overlay?.annotationMarkers?.length)return;
@@ -3410,7 +3415,7 @@
     if(popup)popup.checkSurroundingOverlay=null;
   }
 
-  function rxSiteAnalysisRenderCheckSurroundingIntoPopup(result, center, innerRadius, outerRadius){
+  async function rxSiteAnalysisRenderCheckSurroundingIntoPopup(result, center, innerRadius, outerRadius){
     const popup=state.siteAnalysisPopup;
     const body=popup?.card?.querySelector('.site-analysis-popup-body');
     if(!popup||!body||!result||!center)return false;
@@ -3438,11 +3443,30 @@
 
     const markerLayer=L.layerGroup().addTo(summaryMap);
     const layer=L.layerGroup().addTo(summaryMap);
-    const overlay={map:summaryMap,layer,markerLayer,center,innerRadius,outerRadius,quadrantLabels:[],annotationMarkers:[],titleMarker:null,annotationZoomHandler:null,cleanupMapListeners:null};
+    const overlay={map:summaryMap,layer,markerLayer,center,innerRadius,outerRadius,quadrantLabels:[],annotationMarkers:[],subjectMarker:null,titleMarker:null,dimElement:null,dimRedraw:null,annotationZoomHandler:null,cleanupMapListeners:null};
     popup.checkSurroundingMap=summaryMap; popup.checkSurroundingOverlay=overlay;
 
+    const dimElement=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    dimElement.classList.add('rx-surrounding-map-dim');
+    dimElement.setAttribute('aria-hidden','true');
+    dimElement.style.pointerEvents='none';
+    const dimRedraw=()=>{
+      const w=Math.max(1,summaryMap.getSize().x);
+      const h=Math.max(1,summaryMap.getSize().y);
+      const origin=summaryMap.containerPointToLayerPoint([0,0]);
+      dimElement.setAttribute('width',String(w));
+      dimElement.setAttribute('height',String(h));
+      dimElement.setAttribute('viewBox',`0 0 ${w} ${h}`);
+      L.DomUtil.setPosition(dimElement,origin);
+      dimElement.innerHTML=`<rect x="0" y="0" width="${w}" height="${h}" fill="rgba(0,0,0,0.15)" pointer-events="none" />`;
+    };
+    dimPane.appendChild(dimElement);
+    summaryMap.on('move zoom resize',dimRedraw);
+    dimRedraw();
+    overlay.dimElement=dimElement; overlay.dimRedraw=dimRedraw;
+
     L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:outerRadius,color:'#d33e46',weight:2,opacity:1,fillColor:'#d33e46',fillOpacity:.018,interactive:false}).addTo(layer);
-    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:innerRadius,color:'#d33e46',weight:3,opacity:1,fill:false,interactive:false}).addTo(layer);
+    L.circle(center,{pane:'rxSummarySurroundingAnalysisPane',radius:innerRadius,color:'#ffffff',weight:2,opacity:.95,fill:false,interactive:false}).addTo(layer);
 
     let dist1=null,dist2=null;
     if(state.distributionBinKey!==null && state.distributionSubject){
@@ -3497,6 +3521,49 @@
       marker._rxCardHtml=cardHtml; overlay.annotationMarkers.push(marker);
     });
 
+    const subjectResult=await rxCheckSurroundingAnalyzeRegion(center,0,innerRadius/1000);
+    const subjectBoundary=turf.circle([center.lng,center.lat],innerRadius/1000,{units:'kilometers',steps:360});
+    const subjectProvinceCodes=candidateProvinceCodesFromGeography(subjectBoundary);
+    const threshold=Number(el('censusThreshold')?.value??10);
+    const subjectCensusResult=subjectProvinceCodes.length
+      ? await selectCensusBoundary(subjectBoundary,subjectProvinceCodes,threshold,{boundaryType:'circle',targetCircle:{lat:center.lat,lng:center.lng,radiusMeters:innerRadius},provinceModes:subjectProvinceCodes.map(provinceCode=>({provinceCode,mode:'partial'})),shouldRender:false})
+      : null;
+    const subjectCensus=subjectCensusResult?.aggregate||{};
+    const halfKmBoundary=turf.circle([center.lng,center.lat],0.5,{units:'kilometers',steps:360});
+    const halfKmProvinceCodes=candidateProvinceCodesFromGeography(halfKmBoundary);
+    const halfKmCensusResult=halfKmProvinceCodes.length
+      ? await selectCensusBoundary(halfKmBoundary,halfKmProvinceCodes,threshold,{boundaryType:'circle',targetCircle:{lat:center.lat,lng:center.lng,radiusMeters:500},provinceModes:halfKmProvinceCodes.map(provinceCode=>({provinceCode,mode:'partial'})),shouldRender:false})
+      : null;
+    const halfKm65Plus=Number.isFinite(Number(halfKmCensusResult?.aggregate?.population65Plus))?Number(halfKmCensusResult.aggregate.population65Plus):null;
+    const subject65Plus=Number.isFinite(Number(subjectCensus.population65Plus))?Number(subjectCensus.population65Plus):null;
+    const subjectQ={...subjectResult.quadrants.NE};
+    for(const key of ['retail','food','health','community','competitor','total']){
+      subjectQ[key]=0;
+    }
+    for(const q of Object.values(subjectResult.quadrants)){
+      for(const key of ['retail','food','health','community','competitor','total'])subjectQ[key]+=Number(q[key])||0;
+    }
+    const areaKm2=Math.PI*(innerRadius/1000)*(innerRadius/1000);
+    subjectQ.retailDensity=areaKm2?subjectQ.retail/areaKm2:0;
+    subjectQ.foodDensity=areaKm2?subjectQ.food/areaKm2:0;
+    subjectQ.healthDensity=areaKm2?subjectQ.health/areaKm2:0;
+    subjectQ.communityDensity=areaKm2?subjectQ.community/areaKm2:0;
+    subjectQ.competitorDensity=areaKm2?subjectQ.competitor/areaKm2:0;
+    subjectQ.density=areaKm2?subjectQ.total/areaKm2:0;
+    const subjectPathId='rx-summary-subject-corner-path';
+    const subjectCorner=`<svg class="rx-corner-label" viewBox="0 0 92 104" aria-hidden="true">
+      <defs><path id="${subjectPathId}" d="M 5 12 H 72 Q 82 12 82 22 V 95"></path></defs>
+      <text class="rx-corner-label-halo"><textPath href="#${subjectPathId}" startOffset="0%">${subject65Plus==null?'—':fmtInt(subject65Plus)}&#160;&#160;&#160;65+ population</textPath></text>
+      <text class="rx-corner-label-core"><textPath href="#${subjectPathId}" startOffset="0%">${subject65Plus==null?'—':fmtInt(subject65Plus)}&#160;&#160;&#160;65+ population</textPath></text>
+    </svg>`;
+    const subjectRows=`<div class="rx-q-row"><span>Retail</span><span>${fmtInt(subjectQ.retail)} / ${subjectQ.retailDensity.toFixed(1)}</span></div>
+      <div class="rx-q-row"><span>Food / Leisure</span><span>${fmtInt(subjectQ.food)} / ${subjectQ.foodDensity.toFixed(1)}</span></div>
+      <div class="rx-q-row"><span>Health / Serv</span><span>${fmtInt(subjectQ.health)} / ${subjectQ.healthDensity.toFixed(1)}</span></div>
+      <div class="rx-q-row"><span>Community</span><span>${fmtInt(subjectQ.community)} / ${subjectQ.communityDensity.toFixed(1)}</span></div>
+      <div class="rx-q-row"><span>Competitor</span><span>${fmtInt(subjectQ.competitor)} / ${subjectQ.competitorDensity.toFixed(1)}</span></div>
+      <div class="rx-q-row rx-site-summary-subject-halfkm"><span>Population 65+ (0.5 km)</span><span>${halfKm65Plus==null?'—':fmtInt(halfKm65Plus)}</span></div>`;
+    const subjectCardHtml=`<div class="rx-quadrant-card rx-site-summary-subject-card">${subjectCorner}<div class="rx-quadrant-card-title">SUBJECT</div><div class="rx-quadrant-card-area">${(innerRadius/1000).toFixed(2)} km RADIUS</div><div class="rx-q-rows">${subjectRows}</div><div class="rx-quadrant-card-total"><span>TOTAL</span><span>${fmtInt(subjectQ.total)} / ${subjectQ.density.toFixed(1)}</span></div></div>`;
+
     const updateCards=()=>{
       const centrePoint=summaryMap.latLngToContainerPoint(center);
       const edgePoint=summaryMap.latLngToContainerPoint(rxCheckSurroundingDestination(center,innerRadius,45));
@@ -3510,8 +3577,14 @@
         const dx=Math.cos(rad)*radialDistance; const dy=Math.sin(rad)*radialDistance;
         marker.setIcon(rxCheckSurroundingCardIcon(marker._rxCardHtml,{dx,dy,rotation:configs[index].rotation}));
       });
+      if(overlay.subjectMarker){
+        const subjectDistance=radialDistance+115;
+        overlay.subjectMarker.setIcon(rxSiteAnalysisSubjectCardIcon(subjectCardHtml,{dx:subjectDistance,dy:0}));
+      }
       if(overlay.titleMarker)overlay.titleMarker.setLatLng(center);
     };
+    overlay.subjectMarker=L.marker(center,{pane:'rxSummarySurroundingAnnotationPane',icon:rxSiteAnalysisSubjectCardIcon(subjectCardHtml,{dx:0,dy:0}),interactive:false,zIndexOffset:1500}).addTo(layer);
+    overlay.subjectCardHtml=subjectCardHtml;
     overlay.annotationZoomHandler=updateCards;
     summaryMap.on('zoomend',updateCards);
     const title=L.marker(center,{pane:'rxSummarySurroundingAnnotationPane',icon:L.divIcon({className:'rx-surrounding-title-wrap',html:'<div class="rx-surrounding-title">SURROUNDING / 4 QUADRANTS</div>',iconSize:[260,32],iconAnchor:[130,16]}),interactive:false,zIndexOffset:1501}).addTo(layer);
@@ -3520,7 +3593,7 @@
     const outerPoints=[northOuter,eastOuter,southOuter,westOuter];
     summaryMap.fitBounds(L.latLngBounds(outerPoints),{padding:[120,120],maxZoom:15});
     setTimeout(()=>{summaryMap.invalidateSize(false);updateCards();},0);
-    overlay.cleanupMapListeners=()=>{summaryMap.off('zoomend',updateCards);};
+    overlay.cleanupMapListeners=()=>{summaryMap.off('zoomend',updateCards); summaryMap.off('move zoom resize',dimRedraw); if(dimElement.parentNode)dimElement.parentNode.removeChild(dimElement);};
     return true;
   }
 
