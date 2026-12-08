@@ -3443,6 +3443,59 @@
     return rxSiteAnalysisRenderCheckSurroundingIntoPopup(result,center,subjectRadius,innerRadius,outerRadius);
   }
 
+
+  // ---------- Site Analysis comparables ----------
+  const SITE_COMP_ROAD_FILES={AB:'alberta-261206.osm.roadgraph.v5.json',BC:'british-columbia-261206.osm.roadgraph.v5.json',MB:'manitoba-261206.osm.roadgraph.v5.json',NB:'new-brunswick-261206.osm.roadgraph.v5.json',NL:'newfoundland-and-labrador-261206.osm.roadgraph.v5.json',NS:'nova-scotia-261206.osm.roadgraph.v5.json',NT:'northwest-territories-261206.osm.roadgraph.v5.json',ON:'ontario-261206.osm.roadgraph.v5.json',PE:'prince-edward-island-261206.osm.roadgraph.v5.json',QC:'quebec-261206.osm.roadgraph.v5.json',SK:'saskatchewan-261206.osm.roadgraph.v5.json',YT:'yukon-261206.osm.roadgraph.v5.json'};
+  const SITE_COMP_VARIABLES=[
+    {key:'population',label:'Population 2 km',group:'Census',on:true},
+    {key:'amenities',label:'Amenities 1 km',group:'Amenities',on:true},
+    {key:'retail',label:'Retail amenities 1 km',group:'Amenities',on:true},
+    {key:'food',label:'Food & Leisure 1 km',group:'Amenities',on:true},
+    {key:'health',label:'Health & Services 1 km',group:'Amenities',on:true},
+    {key:'community',label:'Community & Recreation 1 km',group:'Amenities',on:true},
+    {key:'chain',label:'Chain competitors 1 km',group:'Competition',on:true},
+    {key:'grocery',label:'Grocery competitors 1 km',group:'Competition',on:true},
+    {key:'fourPlus2',label:'4+ leg intersections 2 km',group:'Road morphology',on:true},
+    {key:'majorShare1',label:'Major-road share 1 km',group:'Road morphology',on:true},
+    {key:'signalized1',label:'Signalized intersections 1 km',group:'Road morphology',on:true},
+    {key:'nearestSignal',label:'Nearest signalized intersection',group:'Road morphology',on:true}
+  ];
+  const siteCompState={minimum:80,max:50,active:new Set(SITE_COMP_VARIABLES.filter(v=>v.on).map(v=>v.key)),road:new Map(),rowCache:new WeakMap(),subject:null,comps:[],outcome:null,running:false};
+  function siteCompProvinceCodeForRow(row){return provinceCodeFromText(row?.[state.columns.province]||'');}
+  async function siteCompRoadIndex(code){
+    if(!code||!SITE_COMP_ROAD_FILES[code])return null;
+    if(siteCompState.road.has(code))return siteCompState.road.get(code);
+    const promise=(async()=>{const res=await fetch(SITE_COMP_ROAD_FILES[code]);if(!res.ok)throw new Error(`Road network unavailable for ${code}.`);const data=await res.json();const scale=Number(data.coordinate_scale)||1e7, nodes=data.nodes||[], grid=new Map(),cell=.05;for(let i=0;i<nodes.length;i++){const n=nodes[i],flags=Number(n[4])||0;if(!(flags&1))continue;const lat=n[1]/scale,lon=n[2]/scale,k=`${Math.floor(lat/cell)},${Math.floor(lon/cell)}`;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i);}return {data,scale,nodes,grid,cell};})();
+    siteCompState.road.set(code,promise);return promise;
+  }
+  function siteCompRoadMetricsFromIndex(idx,lat,lon){
+    if(!idx)return {fourPlus2:0,majorShare1:0,signalized1:0,nearestSignal:9999};
+    const {nodes,scale,grid,cell}=idx, latRad=lat*Math.PI/180, kmLat=111.32,kmLon=Math.max(1,111.32*Math.cos(latRad));let four=0,major=0,total1=0,sig1=0,nearest=Infinity;
+    const dr=Math.ceil(2/(kmLat*cell))+1,dc=Math.ceil(2/(kmLon*cell))+1,gr=Math.floor(lat/cell),gc=Math.floor(lon/cell);
+    const majorMask=1|2|4|8|16|32|64|128|256|512;
+    for(let r=gr-dr;r<=gr+dr;r++)for(let c=gc-dc;c<=gc+dc;c++){for(const i of grid.get(`${r},${c}`)||[]){const n=nodes[i],nlat=n[1]/scale,nlon=n[2]/scale;const d=map.distance(L.latLng(lat,lon),L.latLng(nlat,nlon))/1000;if(d>2)continue;const degree=Number(n[3])||0,flags=Number(n[4])||0,mask=Number(n[5])||0;if(degree>=4)four++;if(d<=1){total1++;if(mask&majorMask)major++;if(flags&2){sig1++;nearest=Math.min(nearest,d*1000);}}else if(flags&2)nearest=Math.min(nearest,d*1000);}}
+    return {fourPlus2:four,majorShare1:total1?major/total1:0,signalized1:sig1,nearestSignal:Number.isFinite(nearest)?nearest:9999};
+  }
+  async function siteCompMetrics(lat,lng,provinceCode,row=null){
+    if(row&&siteCompState.rowCache.has(row))return siteCompState.rowCache.get(row);
+    let population=0;
+    if(row){const vals=await calculatePopupCensusForStore(row,[{formula:'Population 2 km'}]);population=Number(vals['Population 2 km']||0);}else{const threshold=Number(el('censusThreshold')?.value??10),boundary=turf.circle([lng,lat],2,{units:'kilometers',steps:360});const census=await selectCensusBoundary(boundary,[provinceCode],threshold,{boundaryType:'circle',targetCircle:{lat,lng,radiusMeters:2000},shouldRender:false,provinceModes:[{provinceCode,mode:'partial'}]});population=Number(census?.aggregate?.totalPopulation||0);}
+    const a=await calculateAmenityProfile(lat,lng,1),c=regressionPrimaryCompetitorCounts(lat,lng,1),road=siteCompRoadMetricsFromIndex(await siteCompRoadIndex(provinceCode),lat,lng);
+    const out={population,amenities:Number(a.total||0),retail:Number(a.retail||0),food:Number(a.food||0),health:Number(a.health||0),community:Number(a.community||0),chain:Number(c.chain||0),grocery:Number(c.grocery||0),...road};if(row)siteCompState.rowCache.set(row,out);return out;
+  }
+  function siteCompNumericSimilarity(a,b,key){a=Number(a);b=Number(b);if(!Number.isFinite(a)||!Number.isFinite(b))return null;if(key==='nearestSignal'){const scale=Math.max(100,Math.abs(a),Math.abs(b));return Math.max(0,1-Math.abs(a-b)/scale);}const scale=Math.max(1,Math.abs(a),Math.abs(b));return Math.max(0,1-Math.abs(a-b)/scale);}
+  function siteCompScore(subject,candidate){const groups=new Map();for(const v of SITE_COMP_VARIABLES){if(!siteCompState.active.has(v.key))continue;const sim=siteCompNumericSimilarity(subject[v.key],candidate[v.key],v.key);if(sim===null)continue;if(!groups.has(v.group))groups.set(v.group,[]);groups.get(v.group).push(sim);}const groupScores=[...groups.values()].map(a=>a.reduce((x,y)=>x+y,0)/a.length);return groupScores.length?100*groupScores.reduce((x,y)=>x+y,0)/groupScores.length:0;}
+  function siteCompOutcomeHeaders(){return (state.headers||[]).filter(h=>state.types?.[h]==='numeric');}
+  function siteCompFmtOutcome(v){const n=toNumber(v);if(n===null)return '—';return Math.abs(n)>=100000?`$${(n/1000000).toFixed(2)}M`:n.toLocaleString('en-CA',{maximumFractionDigits:1});}
+  function siteCompPercentile(vals,p){if(!vals.length)return NaN;const a=[...vals].sort((x,y)=>x-y),x=(a.length-1)*p,i=Math.floor(x),f=x-i;return a[i]+(a[Math.min(i+1,a.length-1)]-a[i])*f;}
+  function siteCompRenderResults(){const box=document.querySelector('.site-analysis-comparables-section');if(!box)return;const outcome=siteCompState.outcome, vals=siteCompState.comps.map(x=>toNumber(x.row[outcome])).filter(Number.isFinite),med=siteCompPercentile(vals,.5),mean=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:NaN,p10=siteCompPercentile(vals,.1),p25=siteCompPercentile(vals,.25),p75=siteCompPercentile(vals,.75),p90=siteCompPercentile(vals,.9);const min=Math.min(...vals),max=Math.max(...vals),span=Math.max(1,max-min),pos=v=>Number.isFinite(v)?Math.max(0,Math.min(100,(v-min)/span*100)):0;const list=siteCompState.comps.map(x=>{const name=state.columns.location?String(x.row[state.columns.location]||''):'';const id=state.columns.storeId?String(x.row[state.columns.storeId]||''):'';return `<div class="site-comp-row"><span><b>${x.score.toFixed(1)}%</b> ${esc(name||id||'Store')}</span><strong>${siteCompFmtOutcome(x.row[outcome])}</strong></div>`}).join('');
+    const range=vals.length?`<div class="site-comp-range"><div class="site-comp-range-line"></div><span class="site-comp-whisker" style="left:${pos(p10)}%"></span><span class="site-comp-box" style="left:${pos(p25)}%;width:${Math.max(1,pos(p75)-pos(p25))}%"></span><span class="site-comp-median" style="left:${pos(med)}%"></span><span class="site-comp-whisker" style="left:${pos(p90)}%"></span></div><div class="site-comp-range-labels"><span>P10 ${siteCompFmtOutcome(p10)}</span><span>P25 ${siteCompFmtOutcome(p25)}</span><b>Median ${siteCompFmtOutcome(med)}</b><span>P75 ${siteCompFmtOutcome(p75)}</span><span>P90 ${siteCompFmtOutcome(p90)}</span></div>`:'';
+    const bins=10, counts=Array(bins).fill(0);if(vals.length)for(const v of vals)counts[Math.min(bins-1,Math.floor((v-min)/span*bins))]++;const mx=Math.max(1,...counts),hist=counts.map((c,i)=>`<i style="height:${Math.max(2,c/mx*58)}px" title="${c} observations"></i>`).join('');
+    box.querySelector('.site-comp-results').innerHTML=`<div class="site-comp-kpis"><div><span>Comparable estimate</span><strong>${siteCompFmtOutcome(med)}</strong></div><div><span>Mean</span><strong>${siteCompFmtOutcome(mean)}</strong></div><div><span>Comps</span><strong>${siteCompState.comps.length}</strong></div></div>${range}<div class="site-comp-hist">${hist}</div><div class="site-comp-list">${list||'<div class="site-comp-empty">No stores meet the current similarity threshold.</div>'}</div>`;
+  }
+  async function siteCompRun(){if(siteCompState.running)return;const box=document.querySelector('.site-analysis-comparables-section');if(!box||!state.activeGeographicCentre)return;siteCompState.running=true;const status=box.querySelector('.site-comp-status');try{status.textContent='Preparing subject site…';const centre=state.activeGeographicCentre,code=regressionActiveProvinceCode(centre.lat,centre.lng);siteCompState.subject=await siteCompMetrics(centre.lat,centre.lng,code,null);const rows=(state.rows||[]).filter(r=>norm(r['Tranche']||r['tranche']||'')!=='new 25'&&hasCoords(r));const scored=[];for(let i=0;i<rows.length;i++){const row=rows[i],lat=toNumber(row[state.columns.lat]),lng=toNumber(row[state.columns.lon]),pc=siteCompProvinceCodeForRow(row);if(!pc)continue;status.textContent=`Scanning comparable sites… ${i+1}/${rows.length}`;try{const m=await siteCompMetrics(lat,lng,pc,row),score=siteCompScore(siteCompState.subject,m);if(score>=siteCompState.minimum)scored.push({row,metrics:m,score});}catch(e){console.warn('Comparable row skipped',e);}if(i%10===0)await new Promise(r=>setTimeout(r,0));}scored.sort((a,b)=>b.score-a.score);siteCompState.comps=scored.slice(0,siteCompState.max);status.textContent=`${siteCompState.comps.length} comparable site${siteCompState.comps.length===1?'':'s'} at ${siteCompState.minimum}%+ similarity`;siteCompRenderResults();}catch(err){console.error(err);status.textContent=`Comparables unavailable: ${String(err?.message||err)}`;}finally{siteCompState.running=false;}}
+  function rxSiteAnalysisRenderComparablesIntoPopup(){const popup=ensureSiteAnalysisPopup(),body=popup?.card?.querySelector('.site-analysis-popup-body');if(!popup||!body)return false;const outcomes=siteCompOutcomeHeaders();siteCompState.outcome=siteCompState.outcome&&outcomes.includes(siteCompState.outcome)?siteCompState.outcome:(outcomes.find(h=>norm(h)==='fs sales')||outcomes[0]||'');const groups=[...new Set(SITE_COMP_VARIABLES.map(v=>v.group))];const variableMarkup=groups.map(g=>`<div class="site-comp-variable-group"><b>${esc(g)}</b>${SITE_COMP_VARIABLES.filter(v=>v.group===g).map(v=>`<label><input type="checkbox" data-site-comp-var="${v.key}" ${siteCompState.active.has(v.key)?'checked':''}> ${esc(v.label)}</label>`).join('')}</div>`).join('');body.insertAdjacentHTML('beforeend',`<section class="site-analysis-summary-section site-analysis-comparables-section" aria-label="Comparables"><div class="site-analysis-summary-section-title">Comparables</div><div class="site-comp-toolbar"><label>Outcome <select class="site-comp-outcome">${outcomes.map(h=>`<option ${h===siteCompState.outcome?'selected':''}>${esc(h)}</option>`).join('')}</select></label><label>Minimum similarity <input class="site-comp-min" type="number" min="0" max="100" step="1" value="${siteCompState.minimum}">%</label><details class="site-comp-vars"><summary>Matching variables (${siteCompState.active.size} active)</summary><div class="site-comp-vars-panel">${variableMarkup}</div></details><button type="button" class="site-comp-refresh">Find comps</button></div><div class="site-comp-status">Ready to find comparable sites.</div><div class="site-comp-results"></div></section>`);const box=body.querySelector('.site-analysis-comparables-section');box.querySelector('.site-comp-outcome')?.addEventListener('change',e=>{siteCompState.outcome=e.target.value;siteCompRenderResults();});box.querySelector('.site-comp-min')?.addEventListener('change',e=>{siteCompState.minimum=Math.max(0,Math.min(100,Number(e.target.value)||80));});box.querySelectorAll('[data-site-comp-var]').forEach(cb=>cb.addEventListener('change',()=>{cb.checked?siteCompState.active.add(cb.dataset.siteCompVar):siteCompState.active.delete(cb.dataset.siteCompVar);box.querySelector('.site-comp-vars summary').textContent=`Matching variables (${siteCompState.active.size} active)`;}));box.querySelector('.site-comp-refresh')?.addEventListener('click',siteCompRun);siteCompRun();return true;}
+
   function rxSiteAnalysisRenderRegressionIntoPopup(result){
     const popup=ensureSiteAnalysisPopup();
     const body=popup?.card?.querySelector('.site-analysis-popup-body');
@@ -3460,13 +3513,9 @@
     if(body)body.innerHTML='<div class="site-analysis-summary-loading">Preparing Site Analysis…</div>';
     positionSiteAnalysisPopup(false);
     try{
-      const inputs=state.rxSiteAnalysis.regressionInputs||{beauty:regressionDefaultBeauty(),grossArea:16000,weeklyHours:98,regionalMajorMall:false};
-      const regression=await calculateRegressionFrontSales(inputs);
-      state.regressionFrontSales.lastEstimate=regression.estimate;
-      state.regressionFrontSales.lastInputs=regression;
       if(body)body.innerHTML='';
-      rxSiteAnalysisRenderRegressionIntoPopup(regression);
       await renderSiteAnalysisCheckSurrounding();
+      rxSiteAnalysisRenderComparablesIntoPopup();
     }catch(err){
       console.error('Site Analysis render failed',err);
       const b=popup.card.querySelector('.site-analysis-popup-body');
