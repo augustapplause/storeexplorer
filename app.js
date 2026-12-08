@@ -150,7 +150,7 @@
     daActivationTrigger: null,
     daRefreshTimer:null, daProvinceCacheKey:null, daProvinceCache:null, daDelayMs:500, navigationDaSuppressed:false, censusShapeHandleDragActive:false, censusShapeHandlePendingReason:null,
     censusRequestId:0, censusScopeGeneration:0, censusTotalPopulation:null, searchToken:0, headerGeoRequestId:0, headerGeoTimer:null, popupQuartileDraftChanged:false, tickerMetrics:[], tickerPlaying:true, tickerOffset:0, tickerDragStart:null, tickerPointerId:null, tickerLoopWidth:0, tickerAnimationFrame:null, tickerLastTime:null, tickerSpeed:70, tickerConfigDraft:[], tickerConfigDraftSpeed:70,
-    rxSiteAnalysis:{enabled:false,modelReady:false,modelPromise:null,model:null,subject:null,overlay:null,detailMode:'density',analysisInnerKm:null,analysisOuterKm:null,analysisRadiiCustomized:false,regressionInputs:{beauty:'COSM OPEN SELL',grossArea:16000,weeklyHours:98,regionalMajorMall:false}}, regressionFrontSales:{popup:null,lastEstimate:null,lastInputs:null,pending:false} 
+    rxSiteAnalysis:{enabled:false,modelReady:false,modelPromise:null,model:null,subject:null,overlay:null,detailMode:'density',analysisInnerKm:null,analysisOuterKm:null,analysisRadiiCustomized:false,regressionInputs:{beauty:'',grossArea:null,weeklyHours:null,regionalMajorMall:null}}, regressionFrontSales:{popup:null,lastEstimate:null,lastInputs:null,pending:false} 
   };
 
   seedEmbeddedMenuDefaults();
@@ -3134,12 +3134,14 @@
     const r=state.rxSiteAnalysis.regressionInputs||{};
     const beautySelect=el('siteAnalysisRegressionBeauty');
     if(beautySelect){
-      const selected=String(r.beauty||regressionDefaultBeauty()).trim();
-      beautySelect.innerHTML=regressionBeautyOptions().map(v=>`<option value="${esc(v)}" ${String(v).toUpperCase()===selected.toUpperCase()?'selected':''}>${esc(v)}</option>`).join('');
+      const selected=String(r.beauty||'').trim();
+      beautySelect.innerHTML=`<option value="">Not specified</option>`+regressionBeautyOptions().map(v=>`<option value="${esc(v)}" ${String(v).toUpperCase()===selected.toUpperCase()?'selected':''}>${esc(v)}</option>`).join('');
     }
-    const gross=el('siteAnalysisRegressionGrossArea'); if(gross)gross.value=Number(r.grossArea||16000).toLocaleString('en-CA');
-    const hours=el('siteAnalysisRegressionWeeklyHours'); if(hours)hours.value=String(r.weeklyHours??98);
-    const mall=el('siteAnalysisRegressionMall'); if(mall)mall.checked=!!r.regionalMajorMall;
+    const gross=el('siteAnalysisRegressionGrossArea'); if(gross)gross.value=Number.isFinite(Number(r.grossArea))&&Number(r.grossArea)>0?Number(r.grossArea).toLocaleString('en-CA'):'';
+    const hours=el('siteAnalysisRegressionWeeklyHours'); if(hours)hours.value=Number.isFinite(Number(r.weeklyHours))&&Number(r.weeklyHours)>0?String(r.weeklyHours):'';
+    const mall=el('siteAnalysisRegressionMall'); if(mall)mall.value=r.regionalMajorMall===true?'yes':r.regionalMajorMall===false?'no':'';
+    siteCompSyncStoreCharacteristicActives();
+    siteCompRenderSettingsVariables();
   }
   function openSiteAnalysisSettings(){
     const dialog=el('siteAnalysisSettingsDialog');
@@ -3159,22 +3161,21 @@
     const defaults=getSiteAnalysisDefaultRadii();
     const inner=Math.max(0.1,Number(innerInput?.value)||defaults.innerKm);
     const outer=Math.max(0.1,Number(outerInput?.value)||defaults.outerKm);
-    const beauty=el('siteAnalysisRegressionBeauty')?.value||regressionDefaultBeauty();
+    const beauty=el('siteAnalysisRegressionBeauty')?.value||'';
     const gross=Number(String(el('siteAnalysisRegressionGrossArea')?.value||'').replace(/,/g,''));
     const hours=Number(String(el('siteAnalysisRegressionWeeklyHours')?.value||'').replace(/,/g,''));
-    const regionalMajorMall=!!el('siteAnalysisRegressionMall')?.checked;
+    const mallValue=el('siteAnalysisRegressionMall')?.value||'';
+    const regionalMajorMall=mallValue==='yes'?true:mallValue==='no'?false:null;
     if(!Number.isFinite(inner)||inner<=0||!Number.isFinite(outer)||outer<=inner){
       window.alert('Enter valid surrounding radii with the outer radius greater than the inner radius.');
-      return;
-    }
-    if(!Number.isFinite(gross)||gross<=0||!Number.isFinite(hours)||hours<=0){
-      window.alert('Enter valid gross square feet and weekly hours before running Site Analysis.');
       return;
     }
     state.rxSiteAnalysis.analysisInnerKm=inner;
     state.rxSiteAnalysis.analysisOuterKm=outer;
     state.rxSiteAnalysis.analysisRadiiCustomized=Math.abs(inner-defaults.innerKm)>0.0001||Math.abs(outer-defaults.outerKm)>0.0001;
-    state.rxSiteAnalysis.regressionInputs={beauty,grossArea:gross,weeklyHours:hours,regionalMajorMall};
+    state.rxSiteAnalysis.regressionInputs={beauty,grossArea:Number.isFinite(gross)&&gross>0?gross:null,weeklyHours:Number.isFinite(hours)&&hours>0?hours:null,regionalMajorMall};
+    siteCompSyncStoreCharacteristicActives();
+    siteCompRenderSettingsVariables();
     syncSiteAnalysisRadiusInputs();
     closeSiteAnalysisSettings();
     openSiteAnalysisPopup();
@@ -3458,9 +3459,25 @@
     {key:'fourPlus2',label:'4+ leg intersections 2 km',group:'Road morphology',on:true},
     {key:'majorShare1',label:'Major-road share 1 km',group:'Road morphology',on:true},
     {key:'signalized1',label:'Signalized intersections 1 km',group:'Road morphology',on:true},
-    {key:'nearestSignal',label:'Nearest signalized intersection',group:'Road morphology',on:true}
+    {key:'nearestSignal',label:'Nearest signalized intersection',group:'Road morphology',on:true},
+    {key:'grossArea',label:'Gross square feet',group:'Store characteristics',on:false},
+    {key:'weeklyHours',label:'Weekly hours',group:'Store characteristics',on:false},
+    {key:'beauty',label:'Cosmetics configuration',group:'Store characteristics',on:false,categorical:true},
+    {key:'regionalMajorMall',label:'Regional Major Mall',group:'Store characteristics',on:false,categorical:true}
   ];
   const siteCompState={minimum:80,max:50,active:new Set(SITE_COMP_VARIABLES.filter(v=>v.on).map(v=>v.key)),road:new Map(),rowCache:new WeakMap(),subject:null,comps:[],outcome:null,running:false};
+  function siteCompFindHeader(aliases){const wanted=aliases.map(norm);return (state.headers||[]).find(h=>wanted.includes(norm(h)))||null;}
+  function siteCompStoreMetrics(row){if(!row){const r=state.rxSiteAnalysis.regressionInputs||{};return {grossArea:Number.isFinite(Number(r.grossArea))&&Number(r.grossArea)>0?Number(r.grossArea):null,weeklyHours:Number.isFinite(Number(r.weeklyHours))&&Number(r.weeklyHours)>0?Number(r.weeklyHours):null,beauty:String(r.beauty||'').trim()||null,regionalMajorMall:typeof r.regionalMajorMall==='boolean'?r.regionalMajorMall:null};}const gh=siteCompFindHeader(['gross square footage','gross sq ft','gross area sq ft','gross area','gross sqft','gross square feet','square footage']),hh=siteCompFindHeader(['weekly operating hours','weekly hours','hours']),bh=siteCompFindHeader(['beauty configuration','beauty','cosmetics configuration','cosmetics','cosmetic configuration']),mh=siteCompFindHeader(['regional major mall','major mall']);const g=gh?toNumber(row[gh]):null,h=hh?toNumber(row[hh]):null,b=bh?String(row[bh]??'').trim():'';let m=null;if(mh){const v=norm(row[mh]);if(['yes','y','true','1','regional major mall'].includes(v))m=true;else if(['no','n','false','0'].includes(v))m=false;}return {grossArea:Number.isFinite(g)&&g>0?g:null,weeklyHours:Number.isFinite(h)&&h>0?h:null,beauty:b||null,regionalMajorMall:m};}
+  function siteCompSyncStoreCharacteristicActives(){const m=siteCompStoreMetrics(null);for(const k of ['grossArea','weeklyHours','beauty','regionalMajorMall']){if(m[k]!==null&&m[k]!==''&&m[k]!==undefined)siteCompState.active.add(k);else siteCompState.active.delete(k);}}
+  function siteCompVariableAvailable(v){if(v.group!=='Store characteristics')return true;const m=siteCompStoreMetrics(null);return m[v.key]!==null&&m[v.key]!==''&&m[v.key]!==undefined;}
+  function siteCompRenderSettingsVariables(){
+    const host=el('siteAnalysisMatchingVariablesList'),summary=el('siteAnalysisMatchingVariablesSummary');if(!host)return;
+    const groups=[...new Set(SITE_COMP_VARIABLES.map(v=>v.group))];
+    host.innerHTML=groups.map(g=>`<div class="site-comp-variable-group"><b>${esc(g)}</b>${SITE_COMP_VARIABLES.filter(v=>v.group===g).map(v=>{const available=siteCompVariableAvailable(v);return `<label class="${available?'':'is-unavailable'}"><input type="checkbox" data-site-comp-settings-var="${v.key}" ${siteCompState.active.has(v.key)&&available?'checked':''} ${available?'':'disabled'}> ${esc(v.label)}</label>`;}).join('')}</div>`).join('');
+    const count=SITE_COMP_VARIABLES.filter(v=>siteCompState.active.has(v.key)&&siteCompVariableAvailable(v)).length;if(summary)summary.textContent=`Matching Variables (${count} active)`;
+    host.querySelectorAll('[data-site-comp-settings-var]').forEach(cb=>cb.addEventListener('change',()=>{cb.checked?siteCompState.active.add(cb.dataset.siteCompSettingsVar):siteCompState.active.delete(cb.dataset.siteCompSettingsVar);siteCompRenderSettingsVariables();}));
+  }
+  function siteCompResetDefaultActives(){siteCompState.active=new Set(SITE_COMP_VARIABLES.filter(v=>v.on).map(v=>v.key));siteCompSyncStoreCharacteristicActives();siteCompRenderSettingsVariables();}
   function siteCompProvinceCodeForRow(row){return provinceCodeFromText(row?.[state.columns.province]||'');}
   async function siteCompRoadIndex(code){
     if(!code||!SITE_COMP_ROAD_FILES[code])return null;
@@ -3481,9 +3498,9 @@
     let population=0;
     if(row){const vals=await calculatePopupCensusForStore(row,[{formula:'Population 2 km'}]);population=Number(vals['Population 2 km']||0);}else{const threshold=Number(el('censusThreshold')?.value??10),boundary=turf.circle([lng,lat],2,{units:'kilometers',steps:360});const census=await selectCensusBoundary(boundary,[provinceCode],threshold,{boundaryType:'circle',targetCircle:{lat,lng,radiusMeters:2000},shouldRender:false,provinceModes:[{provinceCode,mode:'partial'}]});population=Number(census?.aggregate?.totalPopulation||0);}
     const a=await calculateAmenityProfile(lat,lng,1),c=regressionPrimaryCompetitorCounts(lat,lng,1),road=siteCompRoadMetricsFromIndex(await siteCompRoadIndex(provinceCode),lat,lng);
-    const out={population,amenities:Number(a.total||0),retail:Number(a.retail||0),food:Number(a.food||0),health:Number(a.health||0),community:Number(a.community||0),chain:Number(c.chain||0),grocery:Number(c.grocery||0),...road};if(row)siteCompState.rowCache.set(row,out);return out;
+    const out={population,amenities:Number(a.total||0),retail:Number(a.retail||0),food:Number(a.food||0),health:Number(a.health||0),community:Number(a.community||0),chain:Number(c.chain||0),grocery:Number(c.grocery||0),...road,...siteCompStoreMetrics(row)};if(row)siteCompState.rowCache.set(row,out);return out;
   }
-  function siteCompNumericSimilarity(a,b,key){a=Number(a);b=Number(b);if(!Number.isFinite(a)||!Number.isFinite(b))return null;if(key==='nearestSignal'){const scale=Math.max(100,Math.abs(a),Math.abs(b));return Math.max(0,1-Math.abs(a-b)/scale);}const scale=Math.max(1,Math.abs(a),Math.abs(b));return Math.max(0,1-Math.abs(a-b)/scale);}
+  function siteCompNumericSimilarity(a,b,key){const def=SITE_COMP_VARIABLES.find(v=>v.key===key);if(def?.categorical){if(a===null||a===undefined||a===''||b===null||b===undefined||b==='')return null;return key==='regionalMajorMall'?(a===b?1:0):(norm(a)===norm(b)?1:0);}a=Number(a);b=Number(b);if(!Number.isFinite(a)||!Number.isFinite(b))return null;if(key==='nearestSignal'){const scale=Math.max(100,Math.abs(a),Math.abs(b));return Math.max(0,1-Math.abs(a-b)/scale);}const scale=Math.max(1,Math.abs(a),Math.abs(b));return Math.max(0,1-Math.abs(a-b)/scale);}
   function siteCompScore(subject,candidate){const groups=new Map();for(const v of SITE_COMP_VARIABLES){if(!siteCompState.active.has(v.key))continue;const sim=siteCompNumericSimilarity(subject[v.key],candidate[v.key],v.key);if(sim===null)continue;if(!groups.has(v.group))groups.set(v.group,[]);groups.get(v.group).push(sim);}const groupScores=[...groups.values()].map(a=>a.reduce((x,y)=>x+y,0)/a.length);return groupScores.length?100*groupScores.reduce((x,y)=>x+y,0)/groupScores.length:0;}
   function siteCompOutcomeHeaders(){return (state.headers||[]).filter(h=>state.types?.[h]==='numeric');}
   function siteCompFmtOutcome(v){const n=toNumber(v);if(n===null)return '—';return Math.abs(n)>=100000?`$${(n/1000000).toFixed(2)}M`:n.toLocaleString('en-CA',{maximumFractionDigits:1});}
@@ -7830,3 +7847,13 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
     updateHeaderGeography();
   });
 })();
+
+
+// v1.453: keep pre-analysis Matching Variables synchronized with Comparables.
+document.addEventListener('DOMContentLoaded',()=>{
+  const refresh=()=>{siteCompSyncStoreCharacteristicActives();siteCompRenderSettingsVariables();};
+  ['siteAnalysisRegressionGrossArea','siteAnalysisRegressionWeeklyHours','siteAnalysisRegressionBeauty','siteAnalysisRegressionMall'].forEach(id=>{const n=el(id);n?.addEventListener(id.includes('Gross')||id.includes('Hours')?'input':'change',()=>{const beauty=el('siteAnalysisRegressionBeauty')?.value||'';const gross=Number(String(el('siteAnalysisRegressionGrossArea')?.value||'').replace(/,/g,''));const hours=Number(String(el('siteAnalysisRegressionWeeklyHours')?.value||'').replace(/,/g,''));const mv=el('siteAnalysisRegressionMall')?.value||'';state.rxSiteAnalysis.regressionInputs={beauty,grossArea:Number.isFinite(gross)&&gross>0?gross:null,weeklyHours:Number.isFinite(hours)&&hours>0?hours:null,regionalMajorMall:mv==='yes'?true:mv==='no'?false:null};refresh();});});
+  el('siteAnalysisMatchingSelectAll')?.addEventListener('click',()=>{for(const v of SITE_COMP_VARIABLES)if(siteCompVariableAvailable(v))siteCompState.active.add(v.key);siteCompRenderSettingsVariables();});
+  el('siteAnalysisMatchingClear')?.addEventListener('click',()=>{siteCompState.active.clear();siteCompRenderSettingsVariables();});
+  el('siteAnalysisMatchingReset')?.addEventListener('click',siteCompResetDefaultActives);
+});
