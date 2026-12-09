@@ -1814,7 +1814,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-comp-list{max-height:210px;overflow:auto;border:1px solid #cfd7de}.site-comp-row{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-bottom:1px solid #e6ebef;font-size:11px}.site-comp-row:last-child{border-bottom:0}.site-comp-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.site-comp-empty{padding:12px;font-size:11px;color:#66737f}
 .site-analysis-settings-note{margin-top:8px;font-size:11px;line-height:1.35;color:#6a7882;font-weight:600;}
 
-/* v1.456: pre-analysis matching-variable selector */
+/* v1.458: pre-analysis matching-variable selector */
 .site-analysis-settings-matching details{width:100%;}
 .site-analysis-settings-matching summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .site-analysis-settings-matching summary::-webkit-details-marker{display:none;}
@@ -1827,7 +1827,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-analysis-settings-matching .site-comp-variable-group label.is-unavailable{opacity:.45;}
 .site-analysis-settings-matching-note{margin-top:8px;font-size:12px;opacity:.72;line-height:1.35;}
 
-/* v1.456: auditable Comparables controls and contained floating variable panel */
+/* v1.458: auditable Comparables controls and contained floating variable panel */
 .site-analysis-summary-section{background:#fff8cf;}
 .site-comp-vars-panel{position:fixed;right:auto;top:auto;z-index:1505;box-sizing:border-box;background:#fff8cf;}
 .site-comp-variable-group{gap:5px;}
@@ -1852,7 +1852,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-comp-audit-scroll th span,.site-comp-audit-scroll th small,.site-comp-audit-scroll td small{display:block}.site-comp-audit-scroll small{font-size:9px;color:#6b6b62;margin-top:2px;}
 .site-comp-audit-subject{background:#fff0a0!important;font-weight:700;}
 .site-comp-audit-outcome th,.site-comp-audit-outcome td{border-top:2px solid #000;}
-\n/* v1.456: Matching Variables usability + exact categorical matching */
+\n/* v1.458: Matching Variables usability + exact categorical matching */
 .site-comp-vars-panel{padding:0!important;overflow:hidden!important;border:2px solid #000!important;box-shadow:0 10px 26px rgba(0,0,0,.25);}
 .site-comp-vars-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 9px;background:#fff3aa;border-bottom:1px solid #000;}
 .site-comp-vars-close{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;padding:0 4px;}
@@ -1862,7 +1862,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-comp-variable-row:not(:has(.site-comp-subject-input))>label{grid-column:1 / span 2;}
 .site-comp-variable-row.is-unavailable .site-comp-subject-input{opacity:1;pointer-events:auto;}
 
-/* v1.456 Comparables panel usability */
+/* v1.458 Comparables panel usability */
 .site-comp-vars-close{color:#000!important;text-shadow:none!important;font-weight:900!important;}
 .site-analysis-popup.site-comp-vars-open .site-analysis-popup-body{overflow:hidden!important;}
 .site-comp-vars-panel{overflow:hidden!important;}
