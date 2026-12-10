@@ -2824,19 +2824,19 @@
   function spiderfyMarkers(markers){
     if(markers.length<=1)return;
     const ownerMap=markers[0]?._map;
-    if(!ownerMap||typeof ownerMap.latLngToLayerPoint!=='function'||typeof ownerMap.layerPointToLatLng!=='function')return;
+    if(!ownerMap||typeof ownerMap.latLngToContainerPoint!=='function'||typeof ownerMap.containerPointToLatLng!=='function')return;
     const sameMapMarkers=markers.filter(m=>m?._map===ownerMap);
     if(sameMapMarkers.length<=1)return;
     state.spiderfyGroup=[...sameMapMarkers];
     state.spiderfyOriginalPositions.clear();
-    const center=ownerMap.latLngToLayerPoint(sameMapMarkers[0].getLatLng());
+    const center=ownerMap.latLngToContainerPoint(sameMapMarkers[0].getLatLng());
     const radius=Math.max(24,Math.min(48,18+sameMapMarkers.length*3));
     const n=sameMapMarkers.length;
     sameMapMarkers.forEach((m,i)=>{
       state.spiderfyOriginalPositions.set(m,m.getLatLng());
       const angle=(-Math.PI/2)+(i*(2*Math.PI/n));
       const p=L.point(center.x+Math.cos(angle)*radius,center.y+Math.sin(angle)*radius);
-      m.setLatLng(ownerMap.layerPointToLatLng(p));
+      m.setLatLng(ownerMap.containerPointToLatLng(p));
       m.setZIndexOffset(1000+i);
     });
     setTimeout(()=>{
@@ -8031,4 +8031,4 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
   });
 })();
 
-  // v1.474: Customer Migration Stage 1 uses an independent Leaflet map; DA selection is query-only and rendered once on map #2. Main-map spiderfy is bound to each marker owner map.
+  // v1.475: Customer Migration Stage 1 uses an independent Leaflet map; DA selection is query-only and rendered once on map #2. Main-map spiderfy is bound to each marker owner map.
