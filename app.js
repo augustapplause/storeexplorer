@@ -2812,31 +2812,25 @@
     openStorePopup(marker);
   }
   function getNearbyMarkers(centerMarker,thresholdPx){
-    const ownerMap=centerMarker?._map;
-    if(!ownerMap)return [centerMarker].filter(Boolean);
-    const center=ownerMap.latLngToLayerPoint(centerMarker.getLatLng());
+    const center=map.latLngToLayerPoint(centerMarker.getLatLng());
     return state.markers.filter(m=>{
-      if(m?._map!==ownerMap||!filterRowPasses(m.__row)) return false;
-      const p=ownerMap.latLngToLayerPoint(m.getLatLng());
+      if(!filterRowPasses(m.__row)) return false;
+      const p=map.latLngToLayerPoint(m.getLatLng());
       return p.distanceTo(center)<=thresholdPx;
     });
   }
   function spiderfyMarkers(markers){
     if(markers.length<=1)return;
-    const ownerMap=markers[0]?._map;
-    if(!ownerMap||typeof ownerMap.latLngToContainerPoint!=='function'||typeof ownerMap.containerPointToLatLng!=='function')return;
-    const sameMapMarkers=markers.filter(m=>m?._map===ownerMap);
-    if(sameMapMarkers.length<=1)return;
-    state.spiderfyGroup=[...sameMapMarkers];
+    state.spiderfyGroup=[...markers];
     state.spiderfyOriginalPositions.clear();
-    const center=ownerMap.latLngToContainerPoint(sameMapMarkers[0].getLatLng());
-    const radius=Math.max(24,Math.min(48,18+sameMapMarkers.length*3));
-    const n=sameMapMarkers.length;
-    sameMapMarkers.forEach((m,i)=>{
+    const center=map.latLngToLayerPoint(markers[0].getLatLng());
+    const radius=Math.max(24,Math.min(48,18+markers.length*3));
+    const n=markers.length;
+    markers.forEach((m,i)=>{
       state.spiderfyOriginalPositions.set(m,m.getLatLng());
       const angle=(-Math.PI/2)+(i*(2*Math.PI/n));
       const p=L.point(center.x+Math.cos(angle)*radius,center.y+Math.sin(angle)*radius);
-      m.setLatLng(ownerMap.containerPointToLatLng(p));
+      m.setLatLng(map.layerPointToLatLng(p));
       m.setZIndexOffset(1000+i);
     });
     setTimeout(()=>{
@@ -3609,88 +3603,41 @@
   function siteCompPopupVariableMarkup(scope='popup'){const groups=[...new Set(SITE_COMP_VARIABLES.map(v=>v.group))],sm=siteCompStoreMetrics(null);return groups.map(g=>`<div class="site-comp-variable-group"><b>${esc(g)}</b>${SITE_COMP_VARIABLES.filter(v=>v.group===g).map(v=>{const available=siteCompVariableAvailable(v);let input='';if(v.key==='grossArea')input=`<input class="site-comp-subject-input" data-site-comp-${scope}-subject-input="grossArea" type="text" inputmode="numeric" placeholder="sq ft" value="${sm.grossArea??''}">`;else if(v.key==='weeklyHours')input=`<input class="site-comp-subject-input" data-site-comp-${scope}-subject-input="weeklyHours" type="text" inputmode="numeric" placeholder="hours" value="${sm.weeklyHours??''}">`;else if(v.key==='beauty'){const opts=['','BEAUTY BOUTIQUE','COSM CLOSED SELL','COSM OPEN SELL','NO COSMETIC BULLPEN','PEG WALL ONLY'];input=`<select class="site-comp-subject-input" data-site-comp-${scope}-subject-input="beauty">${opts.map(x=>`<option value="${esc(x)}" ${x===sm.beauty?'selected':''}>${esc(x||'Not specified')}</option>`).join('')}</select>`;}else if(v.key==='regionalMajorMall')input=`<select class="site-comp-subject-input" data-site-comp-${scope}-subject-input="regionalMajorMall"><option value="" ${sm.regionalMajorMall===null?'selected':''}>Not specified</option><option value="yes" ${sm.regionalMajorMall===true?'selected':''}>Yes</option><option value="no" ${sm.regionalMajorMall===false?'selected':''}>No</option></select>`;const distance=v.radius?`<span class="site-comp-distance"><input type="number" min="0.05" max="10" step="0.1" value="${siteCompDistance(v.key)}" data-site-comp-${scope}-distance="${v.key}" aria-label="${esc(v.label)} distance"> km</span>`:'';return `<div class="site-comp-variable-row ${available?'':'is-unavailable'} ${v.radius?'has-distance':'no-distance'} ${input?'has-subject-input':''}"><span class="site-comp-variable-label site-comp-variable-help" data-tooltip="${esc(v.tip||'')}">${esc(v.label)}</span>${input}${distance}<span class="site-comp-mode-wrap">${siteCompModeControl(v,scope)}</span></div>`;}).join('')}</div>`).join('');}
   function rxSiteAnalysisRenderComparablesIntoPopup(){const popup=ensureSiteAnalysisPopup(),body=popup?.card?.querySelector('.site-analysis-popup-body');if(!popup||!body)return false;const outcomes=siteCompOutcomeHeaders();siteCompState.outcome=siteCompState.outcome&&outcomes.includes(siteCompState.outcome)?siteCompState.outcome:(outcomes.find(h=>norm(h)==='fs sales')||outcomes[0]||'');body.insertAdjacentHTML('beforeend',`<section class="site-analysis-summary-section site-analysis-comparables-section" aria-label="Comparables"><div class="site-analysis-summary-section-title">Comparables</div><div class="site-comp-toolbar"><label>Outcome <select class="site-comp-outcome">${outcomes.map(h=>`<option ${h===siteCompState.outcome?'selected':''}>${esc(h)}</option>`).join('')}</select></label><label>Minimum overall similarity <input class="site-comp-min" type="number" min="0" max="100" step="1" value="${siteCompState.minimum}">%</label><details class="site-comp-vars"><summary>Variables Used For Comparables (${siteCompActiveCount()} active)</summary><div class="site-comp-vars-panel"><div class="site-comp-vars-head"><strong>Variables Used For Comparables</strong><button type="button" class="site-comp-vars-close" aria-label="Close matching variables">×</button></div><div class="site-comp-vars-scroll">${siteCompPopupVariableMarkup()}</div></div></details><button type="button" class="site-comp-refresh">Find comps</button></div><div class="site-comp-status">Ready to find comparable sites.</div><div class="site-comp-results"></div></section>`);const box=body.querySelector('.site-analysis-comparables-section'),details=box.querySelector('.site-comp-vars');if(!siteCompState.escBound){siteCompState.escBound=true;document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=document.querySelector('.site-analysis-comparables-section .site-comp-vars[open]');if(d){e.preventDefault();e.stopImmediatePropagation();siteCompCloseVariablePanel(d);}},true);}const rebind=()=>{box.querySelectorAll('[data-site-comp-popup-mode]').forEach(sel=>sel.addEventListener('change',()=>{siteCompSetMode(sel.dataset.siteCompPopupMode,sel.value);const panel=box.querySelector('.site-comp-vars-scroll');if(panel){panel.innerHTML=siteCompPopupVariableMarkup();rebind();}box.querySelector('.site-comp-vars summary').textContent=`Variables Used For Comparables (${siteCompActiveCount()} active)`;}));box.querySelectorAll('[data-site-comp-popup-tolerance]').forEach(inp=>inp.addEventListener('change',()=>siteCompState.tolerances.set(inp.dataset.siteCompPopupTolerance,Math.max(0,Math.min(100,Number(inp.value)||30)))));box.querySelectorAll('[data-site-comp-popup-distance]').forEach(inp=>inp.addEventListener('change',()=>{siteCompSetDistance(inp.dataset.siteCompPopupDistance,inp.value);inp.value=siteCompDistance(inp.dataset.siteCompPopupDistance);}));box.querySelectorAll('[data-site-comp-popup-subject-input]').forEach(inp=>inp.addEventListener(inp.tagName==='SELECT'?'change':'input',()=>{const key=inp.dataset.siteCompPopupSubjectInput;siteCompSetSubjectStoreInput(key,inp.value);const def=SITE_COMP_VARIABLES.find(v=>v.key===key),row=inp.closest('.site-comp-variable-row'),modeSel=row?.querySelector(`[data-site-comp-popup-mode="${key}"]`),available=def?siteCompVariableAvailable(def):false;if(row)row.classList.toggle('is-unavailable',!available);if(modeSel){modeSel.disabled=!available;modeSel.value=available?siteCompMode(key):'off';}box.querySelector('.site-comp-vars summary').textContent=`Variables Used For Comparables (${siteCompActiveCount()} active)`;}));};rebind();box.querySelector('.site-comp-outcome')?.addEventListener('change',e=>{siteCompState.outcome=e.target.value;siteCompRenderResults();});box.querySelector('.site-comp-min')?.addEventListener('change',e=>{siteCompState.minimum=Math.max(0,Math.min(100,Number(e.target.value)||80));});details?.addEventListener('toggle',()=>siteCompPositionVariablePanel(details));box.querySelector('.site-comp-vars-close')?.addEventListener('click',()=>siteCompCloseVariablePanel(details));box.querySelector('.site-comp-refresh')?.addEventListener('click',siteCompRun);return true;}
 
-  // ---------- Site Analysis customer migration (Stage 1: map + DA selection) ----------
-  const SITE_MIGRATION_PRIMARY_RADIUS_KM=8;
-  const SITE_MIGRATION_DA_RADIUS_KM=2;
   function rxSiteAnalysisDestroyMigrationMap(){
-    const popup=state.siteAnalysisPopup, ms=popup?.migrationState;
-    if(ms?.map){try{ms.map.remove();}catch{}}
-    if(popup)popup.migrationState=null;
+    const popup=state.siteAnalysisPopup;
+    const migrationMap=popup?.migrationMap;
+    if(migrationMap){
+      try{migrationMap.remove();}catch{}
+    }
+    if(popup)popup.migrationMap=null;
   }
-  function rxSiteMigrationDistanceKm(a,b){return map.distance(L.latLng(a.lat,a.lng),L.latLng(b.lat,b.lng))/1000;}
-  function rxSiteMigrationPrimaryRows(center){
-    return (state.rows||[]).filter(hasCoords).map(row=>{
-      const lat=toNumber(row[state.columns.lat]),lng=toNumber(row[state.columns.lon]);
-      return {row,lat,lng,distanceKm:rxSiteMigrationDistanceKm(center,{lat,lng})};
-    }).filter(x=>x.distanceKm<=SITE_MIGRATION_PRIMARY_RADIUS_KM).sort((a,b)=>a.distanceKm-b.distanceKm);
-  }
-  function rxSiteMigrationDaStyle(selected=false){
-    return selected
-      ? {color:'#ff8a00',weight:4,opacity:1,fillColor:'#ffd27a',fillOpacity:.30}
-      : {color:'#426f8f',weight:1.5,opacity:.9,fillColor:'#8fc5e8',fillOpacity:.18};
-  }
-  function rxSiteMigrationSyncSelection(ms,id,{fromMap=false,fromTable=false}={}){
-    id=String(id||'').trim(); if(!id)return;
-    if(ms.selectedIds.has(id))ms.selectedIds.delete(id);else ms.selectedIds.add(id);
-    for(const [daId,layer] of ms.daLayers.entries())layer.setStyle(rxSiteMigrationDaStyle(ms.selectedIds.has(daId)));
-    ms.list?.querySelectorAll('.census-da-row[data-da-id]').forEach(row=>{
-      const on=ms.selectedIds.has(row.dataset.daId);row.classList.toggle('is-selected',on);row.setAttribute('aria-pressed',String(on));
-    });
-    const row=ms.list?.querySelector(`.census-da-row[data-da-id="${CSS.escape(id)}"]`);
-    if(fromMap&&row)row.scrollIntoView({block:'nearest',behavior:'smooth'});
-    if(fromTable){const layer=ms.daLayers.get(id);if(layer?.getBounds)ms.map.panInsideBounds(layer.getBounds(),{padding:[28,28]});}
-    if(ms.count)ms.count.textContent=`${ms.selectedIds.size} selected`;
-  }
-  async function rxSiteAnalysisRenderMigrationIntoPopup(){
-    const popup=ensureSiteAnalysisPopup(),body=popup?.card?.querySelector('.site-analysis-popup-body');
-    const center=state.activeGeographicCentre || (state.circleSelection?.circle?(()=>{const x=state.circleSelection.circle.getLatLng();return {lat:x.lat,lng:x.lng};})():null);
-    if(!popup||!body||!center)return false;
+
+  function rxSiteAnalysisRenderMigrationMapIntoPopup(){
+    const popup=ensureSiteAnalysisPopup();
+    const body=popup?.card?.querySelector('.site-analysis-popup-body');
+    const centre=state.activeGeographicCentre;
+    if(!popup||!body||!centre||!Number.isFinite(Number(centre.lat))||!Number.isFinite(Number(centre.lng)))return false;
+
     rxSiteAnalysisDestroyMigrationMap();
     body.insertAdjacentHTML('beforeend',`<section class="site-analysis-summary-section site-analysis-migration-section" aria-label="Customer Migration">
       <div class="site-analysis-summary-section-title">Customer Migration</div>
-      <div class="site-analysis-summary-section-subtitle">Select surrounding Census DAs on the map or in the DA panel.</div>
-      <div class="site-migration-layout">
-        <div class="site-migration-map-wrap"><div id="siteAnalysisMigrationMap" class="site-migration-map"></div><div class="site-migration-no-primary" hidden>NO PRIMARY SITES WITHIN 8 KM</div></div>
-        <div class="site-migration-da-panel">
-          <div class="site-migration-da-head"><strong>Dissemination Areas</strong><span class="site-migration-da-count">0 selected</span></div>
-          <div class="census-da-header site-migration-da-header"><div class="census-da-header-inner"><span>DA</span><span>Population</span><span>65+</span><span>40+</span><span>Overlap</span></div></div>
-          <div class="census-da-list site-migration-da-list"><div class="empty-message">Loading surrounding DAs…</div></div>
-        </div>
-      </div>
+      <div class="site-analysis-summary-section-subtitle">Customer origin and migration analysis</div>
+      <div id="siteAnalysisMigrationMap" class="site-analysis-migration-map" aria-label="Customer Migration map"></div>
     </section>`);
-    const section=body.querySelector('.site-analysis-migration-section'),mapEl=section?.querySelector('#siteAnalysisMigrationMap');if(!section||!mapEl)return false;
+    const mapEl=body.querySelector('#siteAnalysisMigrationMap');
+    if(!mapEl)return false;
+
+    // Deliberately mirrors the proven Compare Hubs secondary-map initialization.
     const migrationMap=L.map(mapEl,{zoomControl:true,attributionControl:true,preferCanvas:false});
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(migrationMap);
-    L.control.scale({position:'bottomleft',metric:true,imperial:false,maxWidth:110}).addTo(migrationMap);
-    const ms={map:migrationMap,selectedIds:new Set(),daLayers:new Map(),list:section.querySelector('.site-migration-da-list'),count:section.querySelector('.site-migration-da-count')};
-    popup.migrationState=ms;
-    L.circleMarker([center.lat,center.lng],{radius:8,color:'#b40000',weight:3,fillColor:'#ff4a4a',fillOpacity:.85}).bindTooltip('Subject site',{direction:'top'}).addTo(migrationMap);
-    const primaries=rxSiteMigrationPrimaryRows(center);
-    for(const x of primaries){
-      const marker=L.marker([x.lat,x.lng],{icon:storeIcon(x.row,true,false),interactive:false}).addTo(migrationMap);
-      const label=state.columns.location?String(x.row[state.columns.location]||'Primary site'):'Primary site';
-      marker.bindTooltip(`${esc(label)} · ${x.distanceKm.toFixed(1)} km`,{direction:'top'});
-    }
-    const baseBounds=L.circle([center.lat,center.lng],{radius:SITE_MIGRATION_DA_RADIUS_KM*1000}).getBounds();
-    if(primaries.length)baseBounds.extend([primaries[0].lat,primaries[0].lng]);
-    else section.querySelector('.site-migration-no-primary').hidden=false;
-    migrationMap.fitBounds(baseBounds,{padding:[34,34],maxZoom:14});
-    setTimeout(()=>migrationMap.invalidateSize(),0);
-    try{
-      const boundary=turf.circle([center.lng,center.lat],SITE_MIGRATION_DA_RADIUS_KM,{units:'kilometers',steps:360});
-      const provinceCodes=candidateProvinceCodesFromGeography(boundary),threshold=Number(el('censusThreshold')?.value??10);
-      const provinceModes=provinceCodes.map(provinceCode=>({provinceCode,mode:'partial'}));
-      const result=provinceCodes.length?await selectCensusBoundary(boundary,provinceCodes,threshold,{boundaryType:'circle',targetCircle:{lat:center.lat,lng:center.lng,radiusMeters:SITE_MIGRATION_DA_RADIUS_KM*1000},provinceModes,shouldRender:false}):null;
-      ms.result=result;
-      const selected=result?.selected||[];
-      if(!selected.length){ms.list.innerHTML='<div class="empty-message">No surrounding DAs were found.</div>';return true;}
-      const geo=L.geoJSON(turf.featureCollection(selected.map(x=>x.feature)),{interactive:true,style:()=>rxSiteMigrationDaStyle(false),onEachFeature:(feature,layer)=>{
-        const id=String(DA_ENGINE.getId(feature)||'').trim();if(!id)return;ms.daLayers.set(id,layer);layer.on('click',e=>{L.DomEvent.stopPropagation(e);rxSiteMigrationSyncSelection(ms,id,{fromMap:true});});
-      }}).addTo(migrationMap);ms.daGeoLayer=geo;
-      ms.list.innerHTML=selected.map(item=>{const a=censusAttributes(item.feature),id=String(DA_ENGINE.getId(item.feature)||'');return `<div class="census-da-row" data-da-id="${esc(id)}" role="button" tabindex="0" aria-pressed="false"><span>${esc(id||'—')}</span><span>${fmtInt(a.totalPopulation)}</span><span>${fmtInt(a.population65Plus)}</span><span>${fmtInt(a.population40Plus)}</span><span>${item.overlapPct.toFixed(1)}%</span></div>`;}).join('');
-      ms.list.addEventListener('click',e=>{const row=e.target.closest('.census-da-row[data-da-id]');if(!row)return;e.preventDefault();rxSiteMigrationSyncSelection(ms,row.dataset.daId,{fromTable:true});});
-      ms.list.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const row=e.target.closest('.census-da-row[data-da-id]');if(!row)return;e.preventDefault();rxSiteMigrationSyncSelection(ms,row.dataset.daId,{fromTable:true});});
-    }catch(err){console.error('Customer Migration DA render failed',err);ms.list.innerHTML=`<div class="empty-message">Unable to load surrounding DAs: ${esc(String(err?.message||err))}</div>`;}
+    L.control.scale({position:'bottomleft',metric:true,imperial:false,maxWidth:120}).addTo(migrationMap);
+    const subject=[Number(centre.lat),Number(centre.lng)];
+    migrationMap.setView(subject,14);
+    L.circleMarker(subject,{radius:8,color:'#d33e46',weight:3,opacity:1,fillColor:'#fff',fillOpacity:1,interactive:false})
+      .bindTooltip('Subject site',{permanent:false,direction:'top'})
+      .addTo(migrationMap);
+    popup.migrationMap=migrationMap;
+    requestAnimationFrame(()=>{try{migrationMap.invalidateSize(false);}catch{}});
     return true;
   }
 
@@ -3714,7 +3661,7 @@
       if(body)body.innerHTML='';
       await renderSiteAnalysisCheckSurrounding();
       rxSiteAnalysisRenderComparablesIntoPopup();
-      await rxSiteAnalysisRenderMigrationIntoPopup();
+      rxSiteAnalysisRenderMigrationMapIntoPopup();
     }catch(err){
       console.error('Site Analysis render failed',err);
       const b=popup.card.querySelector('.site-analysis-popup-body');
@@ -8031,4 +7978,4 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
   });
 })();
 
-  // v1.475: Customer Migration Stage 1 uses an independent Leaflet map; DA selection is query-only and rendered once on map #2. Main-map spiderfy is bound to each marker owner map.
+  // v1.471: Comparables run only on explicit Find comps demand.
