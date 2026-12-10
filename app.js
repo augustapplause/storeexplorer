@@ -2812,25 +2812,31 @@
     openStorePopup(marker);
   }
   function getNearbyMarkers(centerMarker,thresholdPx){
-    const center=map.latLngToLayerPoint(centerMarker.getLatLng());
+    const ownerMap=centerMarker?._map;
+    if(!ownerMap)return [centerMarker].filter(Boolean);
+    const center=ownerMap.latLngToLayerPoint(centerMarker.getLatLng());
     return state.markers.filter(m=>{
-      if(!filterRowPasses(m.__row)) return false;
-      const p=map.latLngToLayerPoint(m.getLatLng());
+      if(m?._map!==ownerMap||!filterRowPasses(m.__row)) return false;
+      const p=ownerMap.latLngToLayerPoint(m.getLatLng());
       return p.distanceTo(center)<=thresholdPx;
     });
   }
   function spiderfyMarkers(markers){
     if(markers.length<=1)return;
-    state.spiderfyGroup=[...markers];
+    const ownerMap=markers[0]?._map;
+    if(!ownerMap||typeof ownerMap.latLngToLayerPoint!=='function'||typeof ownerMap.layerPointToLatLng!=='function')return;
+    const sameMapMarkers=markers.filter(m=>m?._map===ownerMap);
+    if(sameMapMarkers.length<=1)return;
+    state.spiderfyGroup=[...sameMapMarkers];
     state.spiderfyOriginalPositions.clear();
-    const center=map.latLngToLayerPoint(markers[0].getLatLng());
-    const radius=Math.max(24,Math.min(48,18+markers.length*3));
-    const n=markers.length;
-    markers.forEach((m,i)=>{
+    const center=ownerMap.latLngToLayerPoint(sameMapMarkers[0].getLatLng());
+    const radius=Math.max(24,Math.min(48,18+sameMapMarkers.length*3));
+    const n=sameMapMarkers.length;
+    sameMapMarkers.forEach((m,i)=>{
       state.spiderfyOriginalPositions.set(m,m.getLatLng());
       const angle=(-Math.PI/2)+(i*(2*Math.PI/n));
       const p=L.point(center.x+Math.cos(angle)*radius,center.y+Math.sin(angle)*radius);
-      m.setLatLng(map.layerPointToLatLng(p));
+      m.setLatLng(ownerMap.layerPointToLatLng(p));
       m.setZIndexOffset(1000+i);
     });
     setTimeout(()=>{
@@ -8025,4 +8031,4 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
   });
 })();
 
-  // v1.473: Customer Migration Stage 1 uses an independent Leaflet map; DA selection is query-only and rendered once on map #2.
+  // v1.474: Customer Migration Stage 1 uses an independent Leaflet map; DA selection is query-only and rendered once on map #2. Main-map spiderfy is bound to each marker owner map.
