@@ -1935,7 +1935,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-comp-audit-head{background:#fff3aa!important;}
 
 
-/* v1.472 Customer Migration Stage 1 */
+/* v1.473 Customer Migration Stage 1 */
 .site-analysis-migration-section{flex:0 0 auto;width:928px;max-width:100%;padding:14px;}
 .site-migration-layout{display:grid;grid-template-columns:minmax(560px,1fr) 310px;gap:12px;align-items:stretch;min-width:0;}
 .site-migration-map-wrap{position:relative;min-width:0;border:1px solid #cfd8df;background:#e8edf1;}

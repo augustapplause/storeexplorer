@@ -3661,7 +3661,7 @@
     L.circleMarker([center.lat,center.lng],{radius:8,color:'#b40000',weight:3,fillColor:'#ff4a4a',fillOpacity:.85}).bindTooltip('Subject site',{direction:'top'}).addTo(migrationMap);
     const primaries=rxSiteMigrationPrimaryRows(center);
     for(const x of primaries){
-      const marker=L.marker([x.lat,x.lng],{icon:storeIcon(x.row,true,false),interactive:true}).addTo(migrationMap);
+      const marker=L.marker([x.lat,x.lng],{icon:storeIcon(x.row,true,false),interactive:false}).addTo(migrationMap);
       const label=state.columns.location?String(x.row[state.columns.location]||'Primary site'):'Primary site';
       marker.bindTooltip(`${esc(label)} · ${x.distanceKm.toFixed(1)} km`,{direction:'top'});
     }
@@ -3674,7 +3674,7 @@
       const boundary=turf.circle([center.lng,center.lat],SITE_MIGRATION_DA_RADIUS_KM,{units:'kilometers',steps:360});
       const provinceCodes=candidateProvinceCodesFromGeography(boundary),threshold=Number(el('censusThreshold')?.value??10);
       const provinceModes=provinceCodes.map(provinceCode=>({provinceCode,mode:'partial'}));
-      const result=provinceCodes.length?await selectCensusBoundary(boundary,provinceCodes,threshold,{boundaryType:'circle',targetCircle:{lat:center.lat,lng:center.lng,radiusMeters:SITE_MIGRATION_DA_RADIUS_KM*1000},provinceModes,shouldRender:true}):null;
+      const result=provinceCodes.length?await selectCensusBoundary(boundary,provinceCodes,threshold,{boundaryType:'circle',targetCircle:{lat:center.lat,lng:center.lng,radiusMeters:SITE_MIGRATION_DA_RADIUS_KM*1000},provinceModes,shouldRender:false}):null;
       ms.result=result;
       const selected=result?.selected||[];
       if(!selected.length){ms.list.innerHTML='<div class="empty-message">No surrounding DAs were found.</div>';return true;}
@@ -8025,4 +8025,4 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
   });
 })();
 
-  // v1.472: Customer Migration Stage 1 reuses existing map/DA workflows with synchronized multi-DA selection.
+  // v1.473: Customer Migration Stage 1 uses an independent Leaflet map; DA selection is query-only and rendered once on map #2.
