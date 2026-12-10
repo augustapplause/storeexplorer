@@ -1910,3 +1910,26 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 
 .site-comp-audit-scroll td:nth-child(2),.site-comp-audit-scroll td:nth-child(3){text-align:left;}
 .site-comp-audit-subject-row th,.site-comp-audit-subject-row td{font-weight:700;background:#fff0a0;}
+
+
+/* v1.470 Comparables variable help, selectable radii, and audit header containment */
+.site-comp-variable-row{grid-template-columns:minmax(0,1fr) minmax(0,90px) minmax(0,145px) auto!important;}
+.site-comp-variable-row>.site-comp-subject-input{grid-column:2 / span 2;}
+.site-comp-variable-row:not(:has(.site-comp-subject-input))>.site-comp-variable-label{grid-column:1;}
+.site-comp-distance{grid-column:2;display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:11px;white-space:nowrap;}
+.site-comp-distance input{width:54px;box-sizing:border-box;font:inherit;padding:4px 4px;text-align:right;}
+.site-comp-mode-wrap{grid-column:4;}
+.site-comp-variable-help{position:relative;cursor:help;overflow:visible!important;text-overflow:clip!important;white-space:normal!important;}
+.site-comp-variable-help:hover::after{content:attr(data-tooltip);position:absolute;z-index:1600;left:0;top:calc(100% + 5px);width:230px;white-space:pre-line;background:#fff;border:1px solid #222;box-shadow:0 3px 10px rgba(0,0,0,.22);padding:7px 8px;font-size:11px;font-weight:500;line-height:1.3;color:#111;pointer-events:none;}
+.site-comp-audit-overlay{overflow:hidden;}
+.site-comp-audit-head{position:relative;z-index:8;}
+.site-comp-audit-scroll{position:relative;z-index:1;padding-top:0!important;scroll-padding-top:44px;}
+.site-comp-audit-scroll thead th{top:0!important;z-index:6;}
+
+.site-comp-variable-row.no-distance:not(.has-subject-input){grid-template-columns:minmax(0,1fr) auto!important;}
+.site-comp-variable-row.no-distance:not(.has-subject-input)>.site-comp-mode-wrap{grid-column:2;}
+.site-comp-variable-row.no-distance.has-subject-input{grid-template-columns:minmax(0,1fr) minmax(0,145px) auto!important;}
+.site-comp-variable-row.no-distance.has-subject-input>.site-comp-subject-input{grid-column:2;}
+.site-comp-variable-row.no-distance.has-subject-input>.site-comp-mode-wrap{grid-column:3;}
+.site-comp-audit-scroll{contain:paint;isolation:isolate;background:#fff8cf;}
+.site-comp-audit-head{background:#fff3aa!important;}
