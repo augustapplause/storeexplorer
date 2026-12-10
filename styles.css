@@ -1933,3 +1933,18 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-comp-variable-row.no-distance.has-subject-input>.site-comp-mode-wrap{grid-column:3;}
 .site-comp-audit-scroll{contain:paint;isolation:isolate;background:#fff8cf;}
 .site-comp-audit-head{background:#fff3aa!important;}
+
+
+/* v1.472 Customer Migration Stage 1 */
+.site-analysis-migration-section{flex:0 0 auto;width:928px;max-width:100%;padding:14px;}
+.site-migration-layout{display:grid;grid-template-columns:minmax(560px,1fr) 310px;gap:12px;align-items:stretch;min-width:0;}
+.site-migration-map-wrap{position:relative;min-width:0;border:1px solid #cfd8df;background:#e8edf1;}
+.site-migration-map{width:100%;height:520px;min-height:520px;background:#dfe5ea;}
+.site-migration-no-primary{position:absolute;z-index:700;left:50%;top:18px;transform:translateX(-50%);padding:8px 14px;border:2px solid #9b1c1c;border-radius:5px;background:#fff2a8;color:#8a1111;font-size:13px;font-weight:900;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.2);white-space:nowrap;pointer-events:none;}
+.site-migration-da-panel{display:flex;flex-direction:column;min-width:0;height:520px;border:1px solid #cfd8df;background:#fff;overflow:hidden;}
+.site-migration-da-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-bottom:1px solid #d9e0e5;background:#f6f8fa;color:#314b5c;font-size:11px;}
+.site-migration-da-head strong{font-size:12px;}.site-migration-da-count{font-weight:800;color:#687984;white-space:nowrap;}
+.site-migration-da-header{flex:0 0 auto;padding-left:8px;padding-right:8px;}.site-migration-da-list{flex:1 1 auto;max-height:none;padding:0 8px;overflow:auto;}
+.site-migration-da-panel .census-da-header-inner,.site-migration-da-panel .census-da-row{grid-template-columns:minmax(90px,1fr) 70px 48px 52px 52px;gap:6px;}
+.site-migration-da-panel .census-da-row{padding:6px 2px;}
+@media(max-width:900px){.site-migration-layout{grid-template-columns:1fr;}.site-migration-da-panel{height:300px;}.site-migration-map{height:460px;min-height:460px;}}
