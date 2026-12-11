@@ -3209,9 +3209,8 @@
     }
     const left=Math.max(0,Math.floor(window.innerWidth/3));
     const top=0;
-    const right=0;
     const bottom=17;
-    const width=Math.max(560,window.innerWidth-left-right);
+    const width=1020;
     const height=Math.max(420,window.innerHeight-top-bottom);
     applySiteAnalysisWindow({left,top,width,height});
   }
@@ -3635,6 +3634,7 @@
           <aside class="site-analysis-migration-side" aria-label="Customer Migration future analysis panel">
             <div class="site-analysis-migration-side-title">DA Selection</div>
             <div class="site-analysis-migration-da-table" aria-label="DA selection table">
+              <div class="site-analysis-migration-da-totals" aria-label="Selected DA totals"><span>0 DAs</span><span>0</span><span>0</span><span>0</span></div>
               <div class="site-analysis-migration-da-header"><span>DA ID</span><span>Population</span><span>65+</span><span>40+</span></div>
               <div class="site-analysis-migration-da-list"><div class="empty-message">No qualifying DAs in the active boundary.</div></div>
             </div>
@@ -3728,6 +3728,33 @@
         const highlightPane=migrationMap.createPane('migrationSelectedDaHighlightPane');
         highlightPane.style.zIndex='470';
         highlightPane.style.pointerEvents='none';
+        const migrationDaTotals=body.querySelector('.site-analysis-migration-da-totals');
+        const updateMigrationDaTotals=()=>{
+          let population=0,pop65=0,pop40=0;
+          for(const item of migrationDaItems){
+            const id=String(DA_ENGINE.getId(item.feature)||'').trim();
+            if(!migrationSelectedDaIds.has(id))continue;
+            const a=censusAttributes(item.feature);
+            population+=Number(a.totalPopulation)||0;
+            pop65+=Number(a.population65Plus)||0;
+            pop40+=Number(a.population40Plus)||0;
+          }
+          if(migrationDaTotals){
+            const cells=migrationDaTotals.querySelectorAll('span');
+            if(cells[0])cells[0].textContent=`${migrationSelectedDaIds.size} DA${migrationSelectedDaIds.size===1?'':'s'}`;
+            if(cells[1])cells[1].textContent=fmtInt(population);
+            if(cells[2])cells[2].textContent=fmtInt(pop65);
+            if(cells[3])cells[3].textContent=fmtInt(pop40);
+          }
+        };
+        const daSharesBoundaryEdge=(a,b)=>{
+          try{
+            const lineA=turf.polygonToLine(a),lineB=turf.polygonToLine(b);
+            const overlap=turf.lineOverlap(lineA,lineB,{tolerance:0.000001});
+            if(!overlap?.features?.length)return false;
+            return overlap.features.some(feature=>turf.length(feature,{units:'meters'})>0.05);
+          }catch{return false;}
+        };
         const syncMigrationDaSelection=(daId,{multi=false,scrollRow=false}={})=>{
           const id=String(daId||'').trim();
           if(!id)return;
@@ -3749,6 +3776,7 @@
             row.classList.toggle('is-selected',selected);
             row.setAttribute('aria-pressed',selected?'true':'false');
           });
+          updateMigrationDaTotals();
           if(scrollRow){
             const row=[...migrationDaList?.querySelectorAll('.site-analysis-migration-da-row[data-da-id]')||[]].find(node=>String(node.dataset.daId||'')===id);
             row?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -3785,6 +3813,30 @@
           event.preventDefault();
           syncMigrationDaSelection(row.dataset.daId,{multi:!!(event.shiftKey||event.ctrlKey||event.metaKey)});
         });
+        // Default origin area: subject DA plus DAs sharing a non-zero boundary segment.
+        const subjectPoint=turf.point([subject.lng,subject.lat]);
+        const subjectItem=migrationDaItems.find(item=>{try{return turf.booleanPointInPolygon(subjectPoint,item.feature);}catch{return false;}});
+        if(subjectItem){
+          const subjectId=String(DA_ENGINE.getId(subjectItem.feature)||'').trim();
+          if(subjectId)migrationSelectedDaIds.add(subjectId);
+          for(const item of migrationDaItems){
+            if(item===subjectItem)continue;
+            if(daSharesBoundaryEdge(subjectItem.feature,item.feature)){
+              const id=String(DA_ENGINE.getId(item.feature)||'').trim();
+              if(id)migrationSelectedDaIds.add(id);
+            }
+          }
+          // Render the initial multi-selection through the same shared selection UI state.
+          if(migrationSelectedDaHighlightLayer){migrationMap.removeLayer(migrationSelectedDaHighlightLayer);migrationSelectedDaHighlightLayer=null;}
+          const initialFeatures=migrationDaItems.filter(item=>migrationSelectedDaIds.has(String(DA_ENGINE.getId(item.feature)||'').trim())).map(item=>item.feature);
+          if(initialFeatures.length)migrationSelectedDaHighlightLayer=L.geoJSON(turf.featureCollection(initialFeatures),{pane:'migrationSelectedDaHighlightPane',interactive:false,style:{color:'#ff9d2e',weight:4,opacity:1,fill:false}}).addTo(migrationMap);
+          migrationDaList?.querySelectorAll('.site-analysis-migration-da-row[data-da-id]').forEach(row=>{
+            const selected=migrationSelectedDaIds.has(String(row.dataset.daId||''));
+            row.classList.toggle('is-selected',selected);
+            row.setAttribute('aria-pressed',selected?'true':'false');
+          });
+          updateMigrationDaTotals();
+        }else updateMigrationDaTotals();
         popup.migrationDaLayer=migrationDaLayer;
         popup.migrationDaMapClickHandler=migrationDaMapClickHandler;
         popup.migrationSelectedDaIds=migrationSelectedDaIds;
