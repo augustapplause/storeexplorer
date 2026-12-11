@@ -1973,13 +1973,13 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-analysis-migration-da-row:hover{background:rgba(255,157,46,.10);}
 .site-analysis-migration-da-row.is-selected{background:rgba(255,157,46,.18);box-shadow:inset 3px 0 0 #ff9d2e;}
 
-/* v1.486 Site Analysis sizing + migration DA defaults/totals */
+/* v1.487 Site Analysis sizing + migration DA defaults/totals */
 .site-analysis-migration-da-totals,.site-analysis-migration-da-header,.site-analysis-migration-da-row{display:grid;grid-template-columns:minmax(0,1fr) 75px 48px 58px;gap:8px;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums;}
 .site-analysis-migration-da-totals{flex:0 0 auto;padding:5px 6px 3px;font-size:10px;font-weight:800;color:#263744;background:#fff3aa;}
 .site-analysis-migration-da-totals span:not(:first-child),.site-analysis-migration-da-header span:not(:first-child),.site-analysis-migration-da-row span:not(:first-child){text-align:right;}
 .site-analysis-migration-da-totals span:first-child,.site-analysis-migration-da-header span:first-child,.site-analysis-migration-da-row span:first-child{text-align:left;}
 
-/* v1.486 Customer Migration DA table: one shared scroll/grid coordinate system */
+/* v1.487 Customer Migration DA table: one shared scroll/grid coordinate system */
 .site-analysis-migration-da-table{
   flex:1 1 auto;
   min-height:0;
