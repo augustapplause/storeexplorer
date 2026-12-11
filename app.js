@@ -3616,7 +3616,7 @@
     if(popup)popup.migrationMap=null;
   }
 
-  function rxSiteAnalysisRenderMigrationMapIntoPopup(){
+  async function rxSiteAnalysisRenderMigrationMapIntoPopup(){
     const popup=ensureSiteAnalysisPopup();
     const body=popup?.card?.querySelector('.site-analysis-popup-body');
     const centre=state.activeGeographicCentre;
@@ -3661,7 +3661,6 @@
     }
     const subject=L.latLng(Number(centre.lat),Number(centre.lng));
     migrationMap.setView(subject,14);
-    const subjectCircle=L.circle(subject,{radius:1000,color:'#d33e46',weight:2,opacity:.95,fillColor:'#d33e46',fillOpacity:.06,interactive:false}).addTo(migrationMap);
     L.circleMarker(subject,{radius:8,color:'#d33e46',weight:3,opacity:1,fillColor:'#fff',fillOpacity:1,interactive:false})
       .bindTooltip('Subject site',{permanent:false,direction:'top'})
       .addTo(migrationMap);
@@ -3687,6 +3686,34 @@
       L.marker(ll,{icon:storeIcon(row,true,false,null,dist1,dist2),interactive:false,keyboard:false}).addTo(migrationMap);
     }
     nearby.sort((a,b)=>a.distance-b.distance);
+    const migrationRadiusMeters=Math.max(1000,nearby.length?nearby[0].distance:1000);
+    const subjectCircle=L.circle(subject,{radius:migrationRadiusMeters,color:'#d33e46',weight:2,opacity:.95,fillColor:'#d33e46',fillOpacity:.06,interactive:false}).addTo(migrationMap);
+
+    // Reuse the existing DA selection engine and the same overlap threshold as the main Census workflow.
+    // Selection only: do not render or mutate the main-map DA overlay/state.
+    const migrationBoundary=turf.circle([subject.lng,subject.lat],migrationRadiusMeters/1000,{units:'kilometers',steps:360});
+    const migrationProvinceCodes=candidateProvinceCodesFromGeography(migrationBoundary);
+    const migrationThreshold=Number(el('censusThreshold')?.value??10);
+    if(migrationProvinceCodes.length){
+      const migrationDaResult=await selectCensusBoundary(migrationBoundary,migrationProvinceCodes,migrationThreshold,{
+        boundaryType:'circle',
+        targetCircle:{lat:subject.lat,lng:subject.lng,radiusMeters:migrationRadiusMeters},
+        provinceModes:migrationProvinceCodes.map(provinceCode=>({provinceCode,mode:'partial'})),
+        shouldRender:false
+      });
+      const migrationDaFeatures=(migrationDaResult?.selected||[]).map(item=>item.feature).filter(Boolean);
+      if(migrationDaFeatures.length){
+        const daPane=migrationMap.createPane('migrationDaPane');
+        daPane.style.zIndex='420';
+        daPane.style.pointerEvents='none';
+        L.geoJSON(turf.featureCollection(migrationDaFeatures),{
+          pane:'migrationDaPane',
+          interactive:false,
+          style:daStyle
+        }).addTo(migrationMap);
+      }
+    }
+
     const bounds=subjectCircle.getBounds();
     if(nearby.length){
       bounds.extend(nearby[0].ll);
@@ -3724,7 +3751,7 @@
       if(body)body.innerHTML='';
       await renderSiteAnalysisCheckSurrounding();
       rxSiteAnalysisRenderComparablesIntoPopup();
-      rxSiteAnalysisRenderMigrationMapIntoPopup();
+      await rxSiteAnalysisRenderMigrationMapIntoPopup();
     }catch(err){
       console.error('Site Analysis render failed',err);
       const b=popup.card.querySelector('.site-analysis-popup-body');
