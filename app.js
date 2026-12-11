@@ -3633,10 +3633,10 @@
           </div>
           <aside class="site-analysis-migration-side" aria-label="Customer Migration future analysis panel">
             <div class="site-analysis-migration-side-title">DA Selection</div>
-            <div class="site-analysis-migration-da-table" aria-label="DA selection table">
-              <div class="site-analysis-migration-da-totals" aria-label="Selected DA totals"><span>0 DAs</span><span>0</span><span>0</span><span>0</span></div>
-              <div class="site-analysis-migration-da-header"><span>DA ID</span><span>Population</span><span>65+</span><span>40+</span></div>
-              <div class="site-analysis-migration-da-list"><div class="empty-message">No qualifying DAs in the active boundary.</div></div>
+            <div class="site-analysis-migration-da-table da-table-shell da-table-cols-4" aria-label="DA selection table">
+              <div class="site-analysis-migration-da-totals da-table-grid da-table-totals" aria-label="Selected DA totals"><span>0 DAs</span><span>0</span><span>0</span><span>0</span></div>
+              <div class="site-analysis-migration-da-header da-table-grid da-table-header"><span>DA ID</span><span>Population</span><span>65+</span><span>40+</span></div>
+              <div class="site-analysis-migration-da-list da-table-list"><div class="empty-message">No qualifying DAs in the active boundary.</div></div>
             </div>
             <div class="site-analysis-migration-side-title site-analysis-migration-future-title">Migration Analysis</div>
             <div class="site-analysis-migration-future-empty">Future analysis</div>
@@ -3716,7 +3716,7 @@
         migrationDaList.innerHTML=detail.length?detail.map(item=>{
           const a=censusAttributes(item.feature);
           const daId=String(DA_ENGINE.getId(item.feature)||'');
-          return `<div class="site-analysis-migration-da-row" data-da-id="${esc(daId)}" role="button" tabindex="0" aria-pressed="false"><span>${esc(daId||'—')}</span><span>${fmtInt(a.totalPopulation)}</span><span>${fmtInt(a.population65Plus)}</span><span>${fmtInt(a.population40Plus)}</span></div>`;
+          return `<div class="site-analysis-migration-da-row da-table-grid da-table-row" data-da-id="${esc(daId)}" role="button" tabindex="0" aria-pressed="false"><span>${esc(daId||'—')}</span><span>${fmtInt(a.totalPopulation)}</span><span>${fmtInt(a.population65Plus)}</span><span>${fmtInt(a.population40Plus)}</span></div>`;
         }).join(''):'<div class="empty-message">No qualifying DAs in the active boundary.</div>';
       }
       if(migrationDaFeatures.length){
@@ -6306,14 +6306,7 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
     if(btn)btn.disabled=!(state.daSelectionResult?.selected?.length);
   }
 
-  function syncCensusDaHeaderScroll(){
-    const header=el('censusDaHeader');
-    const inner=header?.querySelector('.census-da-header-inner');
-    const list=el('censusDaList');
-    if(!header||!inner||!list)return;
-    inner.style.width=`${Math.max(list.scrollWidth,list.clientWidth)}px`;
-    inner.style.transform=`translateX(${-list.scrollLeft}px)`;
-  }
+  function syncCensusDaHeaderScroll(){}
 
   function updateSelectedDaTotals(){
     const totals=el('censusDaTotals');
@@ -6422,7 +6415,7 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
       } else {
         list.innerHTML = detail.map(item => {
           const a = censusAttributes(item.feature);
-          const daId=DA_ENGINE.getId(item.feature) || ''; return `<div class="census-da-row" data-da-id="${esc(daId)}" role="button" tabindex="0" aria-pressed="${state.selectedDAIds instanceof Set && state.selectedDAIds.has(String(daId))}"><span>${esc(daId || '—')}</span><span>${fmtInt(a.totalPopulation)}</span><span>${fmtInt(a.population65Plus)}</span><span>${fmtInt(a.population40Plus)}</span><span>${item.overlapPct.toFixed(1)}%</span></div>`;
+          const daId=DA_ENGINE.getId(item.feature) || ''; return `<div class="census-da-row da-table-grid da-table-row" data-da-id="${esc(daId)}" role="button" tabindex="0" aria-pressed="${state.selectedDAIds instanceof Set && state.selectedDAIds.has(String(daId))}"><span>${esc(daId || '—')}</span><span>${fmtInt(a.totalPopulation)}</span><span>${fmtInt(a.population65Plus)}</span><span>${fmtInt(a.population40Plus)}</span><span>${item.overlapPct.toFixed(1)}%</span></div>`;
         }).join('');
       }
     }

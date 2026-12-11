@@ -2030,3 +2030,75 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-analysis-migration-da-totals span:first-child,
 .site-analysis-migration-da-header span:first-child,
 .site-analysis-migration-da-row span:first-child{text-align:left;}
+
+/* v1.491 shared DA table presentation: Customer Migration is the visual baseline */
+.da-table-shell{
+  --da-cols:minmax(0,1fr) 75px 48px 58px;
+  position:relative;
+  box-sizing:border-box;
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-gutter:stable;
+  background:rgba(255,255,255,.28);
+  font-variant-numeric:tabular-nums;
+}
+.da-table-cols-5{--da-cols:minmax(0,1fr) 75px 48px 58px 58px;}
+.da-table-grid{
+  display:grid!important;
+  grid-template-columns:var(--da-cols)!important;
+  column-gap:8px!important;
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+.da-table-grid span:first-child{text-align:left!important;}
+.da-table-grid span:not(:first-child){text-align:right!important;}
+.da-table-totals{
+  position:sticky!important;
+  top:0!important;
+  z-index:4!important;
+  padding:4px 6px!important;
+  font-size:14px!important;
+  line-height:1.25!important;
+  font-weight:800!important;
+  color:#263744!important;
+  background:#fff3aa!important;
+}
+.da-table-header{
+  position:sticky!important;
+  top:25px!important;
+  z-index:4!important;
+  padding:4px 6px 5px!important;
+  font-size:9px!important;
+  line-height:1.2!important;
+  font-weight:700!important;
+  color:var(--muted)!important;
+  background:#fff8cf!important;
+  border-bottom:1px solid rgba(71,103,125,.18)!important;
+  overflow:visible!important;
+}
+.da-table-list{
+  display:block!important;
+  max-height:none!important;
+  overflow:visible!important;
+  min-height:0!important;
+}
+.da-table-row{
+  padding:4px 6px!important;
+  font-size:14px!important;
+  line-height:1.25!important;
+  border-bottom:1px solid rgba(71,103,125,.12)!important;
+}
+/* Main right-panel table: one bounded scroll viewport, no separate header coordinate system. */
+.census-da-table{max-height:300px;min-height:110px;}
+.census-da-header-inner{display:contents!important;}
+/* Customer Migration: scrollbar is contained wholly within DA Selection above Migration Analysis. */
+.site-analysis-migration-da-table{
+  flex:0 0 260px!important;
+  height:260px!important;
+  min-height:0!important;
+  max-height:260px!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+}
+.site-analysis-migration-da-list{overflow:visible!important;max-height:none!important;}
