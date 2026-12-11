@@ -171,7 +171,7 @@
   const map = L.map('map', {zoomControl:true, preferCanvas:true, minZoom:2}).setView(CONFIG.canadaView.center, CONFIG.canadaView.zoom);
   const daSelectionPane = map.createPane('daSelectionPane');
   daSelectionPane.style.zIndex = '450';
-  daSelectionPane.style.pointerEvents = 'none';
+  daSelectionPane.style.pointerEvents = 'auto';
   const selectedDaHighlightPane = map.createPane('selectedDaHighlightPane');
   selectedDaHighlightPane.style.zIndex = '470';
   selectedDaHighlightPane.style.pointerEvents = 'none';
@@ -6375,6 +6375,33 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
     updateSelectedDaTotals();
   }
 
+  function removeCurrentDaBaseLayer(){
+    if(state.daLayer){map.removeLayer(state.daLayer);state.daLayer=null;}
+  }
+
+  function renderCurrentDaBaseLayer(){
+    removeCurrentDaBaseLayer();
+    if(!state.showDaOverlay || map.getZoom()<CONFIG.daMinRenderZoom)return;
+    const selected=state.daSelectionResult?.selected||[];
+    if(!selected.length)return;
+    state.daLayer=L.geoJSON(turf.featureCollection(selected.map(item=>item.feature)),{
+      pane:'daSelectionPane',
+      interactive:true,
+      style:daStyle,
+      onEachFeature:(feature,layer)=>{
+        layer.on('click',event=>{
+          const id=String(DA_ENGINE.getId(feature)||'').trim();
+          if(!id)return;
+          const oe=event.originalEvent||{};
+          highlightSelectedDa(id,{multi:!!(oe.shiftKey||oe.ctrlKey||oe.metaKey)});
+          const row=[...el('censusDaList')?.querySelectorAll('.census-da-row[data-da-id]')||[]].find(node=>String(node.dataset.daId||'')===id);
+          row?.scrollIntoView({block:'nearest'});
+          if(oe.stopPropagation)oe.stopPropagation();
+        });
+      }
+    }).addTo(map);
+  }
+
   // Renderer is a consumer only: geographic membership is decided exclusively by DA_ENGINE.select().
   // No renderer-side province/R-tree query is permitted here.
   function renderDaSelection(result) {
@@ -6390,27 +6417,7 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
     updateCensusPopulationSummary(result.aggregate);
     updateCensusAmenitySummary(result);
 
-    const zoom = map.getZoom();
-    const renderAllowed = zoom >= CONFIG.daMinRenderZoom && state.showDaOverlay;
-    const features = renderAllowed ? result.selected : [];
-    if (renderAllowed && features.length) {
-      state.daLayer = L.geoJSON(turf.featureCollection(features.map(item => item.feature)), {
-        pane: 'daSelectionPane',
-        interactive: true,
-        style: daStyle,
-        onEachFeature:(feature,layer)=>{
-          layer.on('click',event=>{
-            const id=String(DA_ENGINE.getId(feature)||'').trim();
-            if(!id)return;
-            const oe=event.originalEvent||{};
-            highlightSelectedDa(id,{multi:!!(oe.shiftKey||oe.ctrlKey||oe.metaKey)});
-            const row=[...el('censusDaList')?.querySelectorAll('.census-da-row[data-da-id]')||[]].find(node=>String(node.dataset.daId||'')===id);
-            row?.scrollIntoView({block:'nearest'});
-            if(oe.stopPropagation)oe.stopPropagation();
-          });
-        }
-      }).addTo(map);
-    }
+    renderCurrentDaBaseLayer();
 
     const detailLimit = 500;
     const detail = [...result.selected].sort((a,b)=>{
@@ -8236,12 +8243,8 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
   el('censusDaList')?.addEventListener('keydown',event=>{ if(event.key!=='Enter'&&event.key!==' ')return; const row=event.target.closest('.census-da-row[data-da-id]'); if(!row)return; event.preventDefault(); highlightSelectedDa(row.dataset.daId,{multi:event.shiftKey||event.ctrlKey||event.metaKey}); });
   el('showSelectedDAs')?.addEventListener('change',(event)=>{
     state.showDaOverlay = !!event.target.checked;
-    clearDaOverlay();
-    const canRender = map.getZoom() >= CONFIG.daMinRenderZoom;
-    if (state.showDaOverlay && canRender && state.daSelectionResult?.selected?.length) {
-      const features = state.daSelectionResult.selected.map(item => item.feature);
-      state.daLayer = L.geoJSON(turf.featureCollection(features), {pane:'daSelectionPane', interactive:false, style:daStyle}).addTo(map);
-    }
+    if(state.showDaOverlay)renderCurrentDaBaseLayer();
+    else removeCurrentDaBaseLayer();
   });
 
   if(typeof L==='undefined')el('geoStatus').textContent='Mapping library did not load. Refresh the page and try again.';
