@@ -3634,9 +3634,9 @@
           </div>
           <aside class="site-analysis-migration-side" aria-label="Customer Migration future analysis panel">
             <div class="site-analysis-migration-side-title">DA Selection</div>
-            <div class="site-analysis-migration-placeholder-table" aria-label="DA selection placeholder">
-              <div class="site-analysis-migration-placeholder-head"><span>DA</span><span>Selection</span></div>
-              <div class="site-analysis-migration-placeholder-empty">DA details will appear here.</div>
+            <div class="site-analysis-migration-da-table" aria-label="DA selection table">
+              <div class="site-analysis-migration-da-header"><span>DA ID</span><span>Population</span><span>65+</span><span>40+</span></div>
+              <div class="site-analysis-migration-da-list"><div class="empty-message">No qualifying DAs in the active boundary.</div></div>
             </div>
             <div class="site-analysis-migration-side-title site-analysis-migration-future-title">Migration Analysis</div>
             <div class="site-analysis-migration-future-empty">Future analysis</div>
@@ -3701,7 +3701,24 @@
         provinceModes:migrationProvinceCodes.map(provinceCode=>({provinceCode,mode:'partial'})),
         shouldRender:false
       });
-      const migrationDaFeatures=(migrationDaResult?.selected||[]).map(item=>item.feature).filter(Boolean);
+      const migrationDaItems=migrationDaResult?.selected||[];
+      const migrationDaFeatures=migrationDaItems.map(item=>item.feature).filter(Boolean);
+      const migrationDaList=body.querySelector('.site-analysis-migration-da-list');
+      if(migrationDaList){
+        const detail=[...migrationDaItems].sort((a,b)=>{
+          const a65=Number(censusAttributes(a.feature).population65Plus)||0;
+          const b65=Number(censusAttributes(b.feature).population65Plus)||0;
+          if(b65!==a65)return b65-a65;
+          const aId=String(DA_ENGINE.getId(a.feature)||'');
+          const bId=String(DA_ENGINE.getId(b.feature)||'');
+          return aId.localeCompare(bId,undefined,{numeric:true,sensitivity:'base'});
+        }).slice(0,500);
+        migrationDaList.innerHTML=detail.length?detail.map(item=>{
+          const a=censusAttributes(item.feature);
+          const daId=DA_ENGINE.getId(item.feature)||'';
+          return `<div class="site-analysis-migration-da-row"><span>${esc(daId||'—')}</span><span>${fmtInt(a.totalPopulation)}</span><span>${fmtInt(a.population65Plus)}</span><span>${fmtInt(a.population40Plus)}</span></div>`;
+        }).join(''):'<div class="empty-message">No qualifying DAs in the active boundary.</div>';
+      }
       if(migrationDaFeatures.length){
         const daPane=migrationMap.createPane('migrationDaPane');
         daPane.style.zIndex='420';
