@@ -1933,10 +1933,25 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-comp-variable-row.no-distance.has-subject-input>.site-comp-mode-wrap{grid-column:3;}
 .site-comp-audit-scroll{contain:paint;isolation:isolate;background:#fff8cf;}
 .site-comp-audit-head{background:#fff3aa!important;}
-\n/* v1.477 Customer Migration Stage 2: contained responsive map + passive primary markers */
+\n/* v1.478 Customer Migration Stage 2: contained responsive map + passive primary markers */
 .site-analysis-migration-section{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;}
 .site-analysis-migration-map-scroll{width:100%;max-width:100%;overflow:auto;border:1px solid #d8dee4;background:#f4f6f8;box-sizing:border-box;}
 .site-analysis-migration-map-shell{position:relative;width:100%;min-width:620px;box-sizing:border-box;}
 .site-analysis-migration-map{width:100%;height:430px;min-width:620px;background:#e8edf0;box-sizing:border-box;}
 .site-analysis-migration-no-primary{position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:700;background:rgba(255,248,207,.96);border:2px solid #b3261e;padding:8px 14px;font-weight:800;color:#8b1e18;letter-spacing:.02em;white-space:nowrap;pointer-events:none;}
 @media (max-width:760px){.site-analysis-migration-map-shell,.site-analysis-migration-map{min-width:560px;}}
+
+/* v1.478 Customer Migration Stage 3: fixed 1 km subject area + expanded workspace shell */
+.site-analysis-migration-section{width:max-content!important;max-width:none!important;min-width:0;overflow:visible!important;}
+.site-analysis-migration-workspace-scroll{width:min(1180px,calc(100vw - 120px));max-width:calc(100vw - 120px);overflow:auto;border:1px solid #d8dee4;background:#f4f6f8;box-sizing:border-box;}
+.site-analysis-migration-workspace{display:grid;grid-template-columns:620px 330px;gap:14px;width:max-content;min-width:964px;padding:0;box-sizing:border-box;}
+.site-analysis-migration-map-shell{position:relative;width:620px;min-width:620px;box-sizing:border-box;}
+.site-analysis-migration-map{width:620px;height:430px;min-width:620px;background:#e8edf0;box-sizing:border-box;}
+.site-analysis-migration-side{width:330px;min-width:330px;height:430px;box-sizing:border-box;background:#fff8cf;border:2px solid #111;display:flex;flex-direction:column;overflow:hidden;}
+.site-analysis-migration-side-title{flex:0 0 auto;padding:9px 10px;border-bottom:1px solid #111;background:#fff3aa;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#263744;}
+.site-analysis-migration-placeholder-table{flex:1 1 55%;min-height:0;display:flex;flex-direction:column;border-bottom:2px solid #111;}
+.site-analysis-migration-placeholder-head{display:grid;grid-template-columns:1fr 90px;gap:8px;padding:7px 9px;border-bottom:1px solid #c9b96d;font-size:11px;font-weight:800;color:#42515c;}
+.site-analysis-migration-placeholder-empty{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;font-size:11px;color:#7a7461;}
+.site-analysis-migration-future-title{border-top:0;}
+.site-analysis-migration-future-empty{flex:1 1 45%;display:flex;align-items:center;justify-content:center;padding:16px;font-size:11px;color:#7a7461;}
+@media (max-width:760px){.site-analysis-migration-workspace-scroll{width:calc(100vw - 90px);max-width:calc(100vw - 90px);}}

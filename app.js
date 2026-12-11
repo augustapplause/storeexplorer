@@ -3626,10 +3626,21 @@
     body.insertAdjacentHTML('beforeend',`<section class="site-analysis-summary-section site-analysis-migration-section" aria-label="Customer Migration">
       <div class="site-analysis-summary-section-title">Customer Migration</div>
       <div class="site-analysis-summary-section-subtitle">Customer origin and migration analysis</div>
-      <div class="site-analysis-migration-map-scroll">
-        <div class="site-analysis-migration-map-shell">
-          <div id="siteAnalysisMigrationMap" class="site-analysis-migration-map" aria-label="Customer Migration map"></div>
-          <div class="site-analysis-migration-no-primary" hidden>No primary sites within 8 km</div>
+      <div class="site-analysis-migration-workspace-scroll">
+        <div class="site-analysis-migration-workspace">
+          <div class="site-analysis-migration-map-shell">
+            <div id="siteAnalysisMigrationMap" class="site-analysis-migration-map" aria-label="Customer Migration map"></div>
+            <div class="site-analysis-migration-no-primary" hidden>No primary sites within 8 km</div>
+          </div>
+          <aside class="site-analysis-migration-side" aria-label="Customer Migration future analysis panel">
+            <div class="site-analysis-migration-side-title">DA Selection</div>
+            <div class="site-analysis-migration-placeholder-table" aria-label="DA selection placeholder">
+              <div class="site-analysis-migration-placeholder-head"><span>DA</span><span>Selection</span></div>
+              <div class="site-analysis-migration-placeholder-empty">DA details will appear here.</div>
+            </div>
+            <div class="site-analysis-migration-side-title site-analysis-migration-future-title">Migration Analysis</div>
+            <div class="site-analysis-migration-future-empty">Future analysis</div>
+          </aside>
         </div>
       </div>
     </section>`);
@@ -3643,6 +3654,7 @@
     L.control.scale({position:'bottomleft',metric:true,imperial:false,maxWidth:120}).addTo(migrationMap);
     const subject=L.latLng(Number(centre.lat),Number(centre.lng));
     migrationMap.setView(subject,14);
+    const subjectCircle=L.circle(subject,{radius:1000,color:'#d33e46',weight:2,opacity:.95,fillColor:'#d33e46',fillOpacity:.06,interactive:false}).addTo(migrationMap);
     L.circleMarker(subject,{radius:8,color:'#d33e46',weight:3,opacity:1,fillColor:'#fff',fillOpacity:1,interactive:false})
       .bindTooltip('Subject site',{permanent:false,direction:'top'})
       .addTo(migrationMap);
@@ -3668,12 +3680,13 @@
       L.marker(ll,{icon:storeIcon(row,true,false,null,dist1,dist2),interactive:false,keyboard:false}).addTo(migrationMap);
     }
     nearby.sort((a,b)=>a.distance-b.distance);
+    const bounds=subjectCircle.getBounds();
     if(nearby.length){
-      const bounds=L.latLngBounds([subject,nearby[0].ll]);
-      migrationMap.fitBounds(bounds.pad(.18),{maxZoom:14,animate:false});
+      bounds.extend(nearby[0].ll);
+      migrationMap.fitBounds(bounds.pad(.12),{maxZoom:14,animate:false});
       if(noPrimary)noPrimary.hidden=true;
     }else{
-      migrationMap.setView(subject,14,{animate:false});
+      migrationMap.fitBounds(bounds.pad(.12),{maxZoom:14,animate:false});
       if(noPrimary)noPrimary.hidden=false;
     }
     popup.migrationMap=migrationMap;
