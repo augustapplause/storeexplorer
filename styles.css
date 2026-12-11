@@ -1933,6 +1933,10 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-comp-variable-row.no-distance.has-subject-input>.site-comp-mode-wrap{grid-column:3;}
 .site-comp-audit-scroll{contain:paint;isolation:isolate;background:#fff8cf;}
 .site-comp-audit-head{background:#fff3aa!important;}
-\n/* v1.476 Customer Migration Stage 1: isolated second Leaflet map only */
-.site-analysis-migration-section{width:min(100%,980px);min-width:min(760px,100%);}
-.site-analysis-migration-map{width:min(900px,calc(100vw - 120px));height:430px;min-width:0;background:#e8edf0;border:1px solid #7f8b93;box-sizing:border-box;}
+\n/* v1.477 Customer Migration Stage 2: contained responsive map + passive primary markers */
+.site-analysis-migration-section{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;}
+.site-analysis-migration-map-scroll{width:100%;max-width:100%;overflow:auto;border:1px solid #d8dee4;background:#f4f6f8;box-sizing:border-box;}
+.site-analysis-migration-map-shell{position:relative;width:100%;min-width:620px;box-sizing:border-box;}
+.site-analysis-migration-map{width:100%;height:430px;min-width:620px;background:#e8edf0;box-sizing:border-box;}
+.site-analysis-migration-no-primary{position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:700;background:rgba(255,248,207,.96);border:2px solid #b3261e;padding:8px 14px;font-weight:800;color:#8b1e18;letter-spacing:.02em;white-space:nowrap;pointer-events:none;}
+@media (max-width:760px){.site-analysis-migration-map-shell,.site-analysis-migration-map{min-width:560px;}}

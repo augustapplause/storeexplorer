@@ -3606,6 +3606,10 @@
   function rxSiteAnalysisDestroyMigrationMap(){
     const popup=state.siteAnalysisPopup;
     const migrationMap=popup?.migrationMap;
+    if(popup?.migrationMapResizeHandler){
+      window.removeEventListener('resize',popup.migrationMapResizeHandler);
+      popup.migrationMapResizeHandler=null;
+    }
     if(migrationMap){
       try{migrationMap.remove();}catch{}
     }
@@ -3622,22 +3626,61 @@
     body.insertAdjacentHTML('beforeend',`<section class="site-analysis-summary-section site-analysis-migration-section" aria-label="Customer Migration">
       <div class="site-analysis-summary-section-title">Customer Migration</div>
       <div class="site-analysis-summary-section-subtitle">Customer origin and migration analysis</div>
-      <div id="siteAnalysisMigrationMap" class="site-analysis-migration-map" aria-label="Customer Migration map"></div>
+      <div class="site-analysis-migration-map-scroll">
+        <div class="site-analysis-migration-map-shell">
+          <div id="siteAnalysisMigrationMap" class="site-analysis-migration-map" aria-label="Customer Migration map"></div>
+          <div class="site-analysis-migration-no-primary" hidden>No primary sites within 8 km</div>
+        </div>
+      </div>
     </section>`);
     const mapEl=body.querySelector('#siteAnalysisMigrationMap');
+    const noPrimary=body.querySelector('.site-analysis-migration-no-primary');
     if(!mapEl)return false;
 
-    // Deliberately mirrors the proven Compare Hubs secondary-map initialization.
+    // Mirrors the proven Compare Hubs secondary-map initialization.
     const migrationMap=L.map(mapEl,{zoomControl:true,attributionControl:true,preferCanvas:false});
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(migrationMap);
     L.control.scale({position:'bottomleft',metric:true,imperial:false,maxWidth:120}).addTo(migrationMap);
-    const subject=[Number(centre.lat),Number(centre.lng)];
+    const subject=L.latLng(Number(centre.lat),Number(centre.lng));
     migrationMap.setView(subject,14);
     L.circleMarker(subject,{radius:8,color:'#d33e46',weight:3,opacity:1,fillColor:'#fff',fillOpacity:1,interactive:false})
       .bindTooltip('Subject site',{permanent:false,direction:'top'})
       .addTo(migrationMap);
+
+    // Passive primary markers only: same icon workflow as Compare Hubs, no hover/click/spiderfy.
+    let dist1=null,dist2=null;
+    if(state.distributionBinKey!==null && state.distributionSubject){
+      const bins=buildDistributionBins(1);
+      dist1=bins.find(x=>x.key===state.distributionBinKey)||null;
+    }
+    if(state.distributionBinKey2!==null && state.distributionSubject2){
+      const bins=buildDistributionBins(2);
+      dist2=bins.find(x=>x.key===state.distributionBinKey2)||null;
+    }
+    const nearby=[];
+    for(const row of state.rows||[]){
+      if(!hasCoords(row))continue;
+      const lat=toNumber(row[state.columns.lat]),lng=toNumber(row[state.columns.lon]);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;
+      const ll=L.latLng(lat,lng),distance=subject.distanceTo(ll);
+      if(distance>8000)continue;
+      nearby.push({row,ll,distance});
+      L.marker(ll,{icon:storeIcon(row,true,false,null,dist1,dist2),interactive:false,keyboard:false}).addTo(migrationMap);
+    }
+    nearby.sort((a,b)=>a.distance-b.distance);
+    if(nearby.length){
+      const bounds=L.latLngBounds([subject,nearby[0].ll]);
+      migrationMap.fitBounds(bounds.pad(.18),{maxZoom:14,animate:false});
+      if(noPrimary)noPrimary.hidden=true;
+    }else{
+      migrationMap.setView(subject,14,{animate:false});
+      if(noPrimary)noPrimary.hidden=false;
+    }
     popup.migrationMap=migrationMap;
-    requestAnimationFrame(()=>{try{migrationMap.invalidateSize(false);}catch{}});
+    const resizeMigrationMap=()=>{try{migrationMap.invalidateSize(false);}catch{}};
+    popup.migrationMapResizeHandler=resizeMigrationMap;
+    window.addEventListener('resize',resizeMigrationMap,{passive:true});
+    requestAnimationFrame(resizeMigrationMap);
     return true;
   }
 
