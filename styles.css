@@ -2213,3 +2213,6 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-analysis-fan-menu.open .site-analysis-fan-migration:hover{transform:translate(-122px,144px) scale(1.03);}
 .site-analysis-fan-button:focus-visible{outline:3px solid #0b6da8;outline-offset:2px;}
 @media (prefers-reduced-motion:reduce){.site-analysis-fan-button{transition:none;}}
+
+/* v1.507 compact Migration Analysis metrics table */
+.migration-friction-card{width:290px;max-width:290px;}

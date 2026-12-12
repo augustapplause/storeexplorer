@@ -3705,7 +3705,7 @@
             </div>
             <div class="site-analysis-migration-resize-handle" role="separator" aria-orientation="horizontal" aria-label="Resize DA Selection and Migration Analysis" tabindex="0"></div>
             <div class="site-analysis-migration-side-title site-analysis-migration-future-title">Migration Analysis</div>
-            <div class="site-analysis-migration-future-empty" data-migration-analysis>Choose a highlighted DA origin point, then a primary site marker.</div>
+            <div class="site-analysis-migration-future-empty" data-migration-analysis>Choose a highlighted DA origin point, then click a destination anywhere on the map.</div>
           </aside>
         </div>
       </div>
@@ -3808,15 +3808,15 @@
         const clearMigrationRoute=()=>{if(migrationRouteLayer){migrationMap.removeLayer(migrationRouteLayer);migrationRouteLayer=null;}if(migrationDestinationHighlight){migrationMap.removeLayer(migrationDestinationHighlight);migrationDestinationHighlight=null;}migrationRouteDestination=null;};
         const fmtKm=m=>`${(Number(m||0)/1000).toFixed(Number(m)>=10000?1:2)} km`;
         const renderMigrationRouteMetrics=(origin,destination,result,reference=null)=>{
-          const straight=origin.latlng.distanceTo(destination.ll),routeM=result.totalDistanceM,ratio=straight>0?routeM/straight:null,profile=state.columns.storeId?String(destination.row[state.columns.storeId]??'').trim():'';
+          const straight=origin.latlng.distanceTo(destination.ll),routeM=result.totalDistanceM,ratio=straight>0?routeM/straight:null;
           const metrics=[['Circuity',ratio,'circuity',v=>Number.isFinite(v)?v.toFixed(2)+'×':'—'],['Turns',result.turns,'turns',v=>fmtInt(v)],['Intersections',result.intersections,'intersections',v=>fmtInt(v)],['4+ leg intersections',result.fourPlus,'fourPlus',v=>fmtInt(v)],['Signalized intersections',result.signals,'signals',v=>fmtInt(v)]];
           const rows=metrics.map(([label,value,key,fmt])=>{let ref='<span class="migration-ref-pending">Calculating…</span>',pct='—';if(reference?.length){const vals=reference.map(x=>Number(x[key])).filter(Number.isFinite),q1=migrationPercentile(vals,.25),med=migrationPercentile(vals,.5),q3=migrationPercentile(vals,.75),rank=migrationRankPercentile(vals,Number(value));ref=`${fmt(q1)} / ${fmt(med)} / ${fmt(q3)}`;pct=Number.isFinite(rank)?`P${Math.round(rank)}`:'—';}return `<div class="migration-friction-row"><span>${label}</span><b>${fmt(value)}</b><span>${ref}</span><b>${pct}</b></div>`;}).join('');
-          setMigrationAnalysis(`<div class="migration-friction-card"><div class="migration-friction-pair"><strong>DA ${esc(origin.daId)}</strong><span>→</span><strong>Primary ${esc(profile||'site')}</strong></div><div class="migration-friction-distance"><span>Straight-line distance</span><b>${fmtKm(straight)}</b><span>Road distance</span><b>${fmtKm(routeM)}</b></div><div class="migration-friction-head"><span>Metric</span><span>Route</span><span>Local Q1 / Median / Q3</span><span>Percentile</span></div>${rows}<div class="migration-friction-note">Reference: ${reference?.length||100} deterministic local shortest routes of similar straight-line length. Route line is schematic between compact roadgraph nodes; road distance uses stored network edge lengths.</div></div>`);
+          setMigrationAnalysis(`<div class="migration-friction-card"><div class="migration-friction-pair"><strong>DA ${esc(origin.daId)}</strong><span>→</span><strong>Selected point</strong></div><div class="migration-friction-distance"><span>Straight-line distance</span><b>${fmtKm(straight)}</b><span>Road distance</span><b>${fmtKm(routeM)}</b></div><div class="migration-friction-head"><span>Metric</span><span>Route</span><span>Local Q1 / Median / Q3</span><span>Percentile</span></div>${rows}<div class="migration-friction-note">Reference: ${reference?.length||100} deterministic local shortest routes of similar straight-line length. Route line is schematic between compact roadgraph nodes; road distance uses stored network edge lengths.</div></div>`);
         };
         const calculateMigrationRoute=async()=>{
           if(!migrationRouteOrigin||!migrationRouteDestination)return;const run=++migrationRouteRun;setMigrationAnalysis('<div class="migration-friction-status">Calculating shortest road route…</div>');
           try{
-            const origin=migrationRouteOrigin,destination=migrationRouteDestination;const originCode=await siteCompProvinceCodeForSubject(origin.latlng.lat,origin.latlng.lng);const destCode=provinceCodeFromText(destination.row?.[state.columns.province]||'')||originCode;
+            const origin=migrationRouteOrigin,destination=migrationRouteDestination;const originCode=await siteCompProvinceCodeForSubject(origin.latlng.lat,origin.latlng.lng);const destCode=await siteCompProvinceCodeForSubject(destination.ll.lat,destination.ll.lng);
             if(!originCode||!destCode||originCode!==destCode)throw new Error('Route crosses a provincial roadgraph boundary and is not available in this prototype.');
             const idx=await siteCompRoadIndex(originCode);if(run!==migrationRouteRun)return;const routing=migrationRoadRoutingIndex(idx),a=migrationNearestRoadNode(routing,origin.latlng.lat,origin.latlng.lng),b=migrationNearestRoadNode(routing,destination.ll.lat,destination.ll.lng);if(!a||!b)throw new Error('Could not snap one of the selected points to the road network.');
             const route=migrationShortestRoadRoute(routing,a.index,b.index);if(!route)throw new Error('No connected road-network route was found between these points.');
@@ -3830,7 +3830,6 @@
         };
         for(const destination of nearby){
           destination.marker?.bindTooltip(state.columns.storeId?`Primary ${String(destination.row[state.columns.storeId]??'').trim()||'site'}`:'Primary site',{direction:'top'});
-          destination.marker?.on('click',ev=>{L.DomEvent.stopPropagation(ev);if(!migrationRouteOrigin){setMigrationAnalysis('<div class="migration-friction-status">Choose a highlighted DA origin point first.</div>');return;}migrationRouteDestination=destination;if(migrationDestinationHighlight)migrationMap.removeLayer(migrationDestinationHighlight);migrationDestinationHighlight=L.circleMarker(destination.ll,{pane:'migrationDaOriginPane',interactive:false,radius:10,color:'#263744',weight:3,fill:false}).addTo(migrationMap);calculateMigrationRoute();});
         }
         const updateMigrationDaOriginPoints=()=>{
           if(migrationDaOriginLayer){migrationMap.removeLayer(migrationDaOriginLayer);migrationDaOriginLayer=null;}
@@ -3846,7 +3845,7 @@
               if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;
               const originMarker=L.circleMarker([lat,lng],{pane:'migrationDaOriginPane',interactive:true,radius:migrationRouteOrigin?.daId===id?6:4,color:'#263744',weight:migrationRouteOrigin?.daId===id?2.5:1.5,fillColor:'#ff9d2e',fillOpacity:1});
               originMarker.bindTooltip(`DA ${id} origin`,{direction:'top'});
-              originMarker.on('click',ev=>{L.DomEvent.stopPropagation(ev);migrationRouteOrigin={daId:id,latlng:L.latLng(lat,lng)};clearMigrationRoute();setMigrationAnalysis(`<div class="migration-friction-status">DA ${esc(id)} selected. Now choose a primary site marker.</div>`);updateMigrationDaOriginPoints();});
+              originMarker.on('click',ev=>{L.DomEvent.stopPropagation(ev);migrationRouteOrigin={daId:id,latlng:L.latLng(lat,lng)};clearMigrationRoute();setMigrationAnalysis(`<div class="migration-friction-status">DA ${esc(id)} selected. Now click a destination anywhere on the map.</div>`);updateMigrationDaOriginPoints();});
               markers.push(originMarker);
             }catch{}
           }
@@ -3933,7 +3932,7 @@
             row.classList.toggle('is-selected',selected);
             row.setAttribute('aria-pressed',selected?'true':'false');
           });
-          if(migrationRouteOrigin&&!migrationSelectedDaIds.has(migrationRouteOrigin.daId)){migrationRouteOrigin=null;clearMigrationRoute();setMigrationAnalysis('Choose a highlighted DA origin point, then a primary site marker.');}
+          if(migrationRouteOrigin&&!migrationSelectedDaIds.has(migrationRouteOrigin.daId)){migrationRouteOrigin=null;clearMigrationRoute();setMigrationAnalysis('Choose a highlighted DA origin point, then click a destination anywhere on the map.');}
           updateMigrationDaTotals();
           updateMigrationDaOriginPoints();
           if(scrollRow){
@@ -3949,6 +3948,13 @@
         // Map #2 owns DA hit-testing. This avoids custom-pane SVG pointer-event
         // ambiguity while reusing the exact DA geometries already rendered above.
         const migrationDaMapClickHandler=event=>{
+          if(migrationRouteOrigin){
+            migrationRouteDestination={ll:L.latLng(event.latlng.lat,event.latlng.lng)};
+            if(migrationDestinationHighlight)migrationMap.removeLayer(migrationDestinationHighlight);
+            migrationDestinationHighlight=L.circleMarker(migrationRouteDestination.ll,{pane:'migrationDaOriginPane',interactive:false,radius:7,color:'#263744',weight:2.5,fillColor:'#ffffff',fillOpacity:1}).addTo(migrationMap);
+            calculateMigrationRoute();
+            return;
+          }
           const point=turf.point([event.latlng.lng,event.latlng.lat]);
           const hit=migrationDaItems.find(item=>{
             try{return turf.booleanPointInPolygon(point,item.feature);}catch{return false;}
