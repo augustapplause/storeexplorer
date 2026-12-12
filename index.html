@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Store Explorer v1.503</title>
+  <title>Store Explorer v1.504</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-      <link rel="stylesheet" href="styles.css?v=1.503" />
+      <link rel="stylesheet" href="styles.css?v=1.504" />
 </head>
 <body>
   <header class="topbar">
     <div class="header-main">
       <div class="header-copy">
-        <h1><span>Store Explorer <span class="version-badge">v1.503</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
+        <h1><span>Store Explorer <span class="version-badge">v1.504</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
         <div class="subtitle">Geographic store performance + census context <span id="headerCensusStatus" class="header-census-status hidden" aria-label="Census query shape active"><span id="headerCensusIcon" class="header-census-icon" aria-hidden="true"></span><span id="headerCensusShapeValue">—</span></span></div>
       </div>
       <div class="ticker-wrap" aria-label="Ticker metrics">
@@ -147,7 +147,14 @@
 
     <section class="map-panel">
       <div id="map"></div>
-      <button id="analyzeSiteMapBtn" type="button" class="analyze-site-map-button hidden" title="Analyze Site" aria-label="Analyze Site"><img src="lightbulbidea.png" alt="" aria-hidden="true"></button>
+      <div id="siteAnalysisLauncher" class="site-analysis-launcher hidden" aria-hidden="true">
+        <div id="siteAnalysisFanMenu" class="site-analysis-fan-menu" aria-hidden="true">
+          <button type="button" class="site-analysis-fan-button site-analysis-fan-hubs" data-site-analysis-workflow="hubs"><img src="planet orbit.png" alt="" aria-hidden="true"><span>Hubs?</span></button>
+          <button type="button" class="site-analysis-fan-button site-analysis-fan-comparables" data-site-analysis-workflow="comparables"><img src="bell curve.png" alt="" aria-hidden="true"><span>Comparables?</span></button>
+          <button type="button" class="site-analysis-fan-button site-analysis-fan-migration" data-site-analysis-workflow="migration"><img src="race finish.png" alt="" aria-hidden="true"><span>Migration?</span></button>
+        </div>
+        <button id="analyzeSiteMapBtn" type="button" class="analyze-site-map-button" title="Analyze Site" aria-label="Analyze Site" aria-expanded="false"><img src="lightbulbidea.png" alt="" aria-hidden="true"></button>
+      </div>
       <div id="mapLoading" class="map-loading hidden">Loading geography…</div>
       <div id="populationCalcStatus" class="population-calc-status hidden">Population-area calculating...</div>
     </section>
@@ -582,7 +589,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/rbush@4.0.1/rbush.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/proj4@2.22.0/dist/proj4.js" crossorigin=""></script>
-  <script src="app.js?v=1.503"></script>
+  <script src="app.js?v=1.504"></script>
 
 
 </body>

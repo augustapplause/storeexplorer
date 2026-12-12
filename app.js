@@ -3133,7 +3133,8 @@
     if(outer)outer.value=outerValue.toFixed(1);
     siteCompSyncStoreCharacteristicActives();
   }
-  function openSiteAnalysisSettings(){
+  function openSiteAnalysisSettings(mode='hubs'){
+    state.siteAnalysisLaunchMode=mode;
     const dialog=el('siteAnalysisSettingsDialog');
     const input=el('siteAnalysisInnerRadius');
     if(!dialog)return;
@@ -3161,7 +3162,7 @@
     siteCompSyncStoreCharacteristicActives();
     syncSiteAnalysisRadiusInputs();
     closeSiteAnalysisSettings();
-    openSiteAnalysisPopup();
+    openSiteAnalysisPopup(state.siteAnalysisLaunchMode||'hubs');
   }
 
   function ensureSiteAnalysisPopup(){
@@ -4033,18 +4034,21 @@
     return true;
   }
 
-  async function openSiteAnalysisPopup(){
-    if(!state.circleSelection?.circle)return;
+  async function openSiteAnalysisPopup(mode='hubs'){
+    if(!state.activeGeographicCentre)return;
+    if(mode==='hubs'&&!state.circleSelection?.circle)return;
     const popup=ensureSiteAnalysisPopup();
     if(!popup)return;
+    state.siteAnalysisLaunchMode=mode;
     const body=popup.card.querySelector('.site-analysis-popup-body');
     if(body)body.innerHTML='<div class="site-analysis-summary-loading">Preparing Site Analysis…</div>';
     positionSiteAnalysisPopup(false);
     try{
       if(body)body.innerHTML='';
-      await renderSiteAnalysisCheckSurrounding();
-      rxSiteAnalysisRenderComparablesIntoPopup();
-      await rxSiteAnalysisRenderMigrationMapIntoPopup();
+      if(mode==='hubs') await renderSiteAnalysisCheckSurrounding();
+      else if(mode==='comparables') rxSiteAnalysisRenderComparablesIntoPopup();
+      else if(mode==='migration') await rxSiteAnalysisRenderMigrationMapIntoPopup();
+      else throw new Error(`Unknown Site Analysis workflow: ${mode}`);
     }catch(err){
       console.error('Site Analysis render failed',err);
       const b=popup.card.querySelector('.site-analysis-popup-body');
@@ -4108,12 +4112,34 @@
   }
   function updateSiteAnalysisButtonState(){
     const ready=!!(state.activeGeographicCentre&&Number.isFinite(Number(state.activeGeographicCentre.lat))&&Number.isFinite(Number(state.activeGeographicCentre.lng)));
+    const launcher=el('siteAnalysisLauncher');
     const mapButton=el('analyzeSiteMapBtn');
-    if(mapButton){
-      mapButton.disabled=!ready;
-      mapButton.classList.toggle('hidden',!ready);
-      mapButton.setAttribute('aria-hidden',ready?'false':'true');
+    if(launcher){
+      launcher.classList.toggle('hidden',!ready);
+      launcher.setAttribute('aria-hidden',ready?'false':'true');
     }
+    if(mapButton)mapButton.disabled=!ready;
+    if(!ready)closeSiteAnalysisFanMenu();
+  }
+  function closeSiteAnalysisFanMenu(){
+    const menu=el('siteAnalysisFanMenu'),button=el('analyzeSiteMapBtn');
+    menu?.classList.remove('open');
+    menu?.setAttribute('aria-hidden','true');
+    button?.setAttribute('aria-expanded','false');
+  }
+  function toggleSiteAnalysisFanMenu(){
+    if(!state.activeGeographicCentre)return;
+    const menu=el('siteAnalysisFanMenu'),button=el('analyzeSiteMapBtn');
+    if(!menu||!button)return;
+    const open=!menu.classList.contains('open');
+    menu.classList.toggle('open',open);
+    menu.setAttribute('aria-hidden',open?'false':'true');
+    button.setAttribute('aria-expanded',open?'true':'false');
+  }
+  function launchSiteAnalysisWorkflow(mode){
+    closeSiteAnalysisFanMenu();
+    if(mode==='hubs')openSiteAnalysisSettings('hubs');
+    else openSiteAnalysisPopup(mode);
   }
   // ---------- Subjects / Groups ----------
   function normalizeSubjectMetric(m){
@@ -8303,7 +8329,10 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
 
   el('groupsClear').addEventListener('click',()=>renderChecklist('groupsList',[],'group',el('groupSearch').value));
 
-  const analyzeSiteMapButton=el('analyzeSiteMapBtn'); if(analyzeSiteMapButton&&!analyzeSiteMapButton.dataset.bound){analyzeSiteMapButton.dataset.bound='1';analyzeSiteMapButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!state.activeGeographicCentre)return;openSiteAnalysisSettings();});}
+  const analyzeSiteMapButton=el('analyzeSiteMapBtn'); if(analyzeSiteMapButton&&!analyzeSiteMapButton.dataset.bound){analyzeSiteMapButton.dataset.bound='1';analyzeSiteMapButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleSiteAnalysisFanMenu();});}
+  document.querySelectorAll('[data-site-analysis-workflow]').forEach(btn=>{if(btn.dataset.bound)return;btn.dataset.bound='1';btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();launchSiteAnalysisWorkflow(btn.dataset.siteAnalysisWorkflow);});});
+  document.addEventListener('click',e=>{const launcher=el('siteAnalysisLauncher');if(launcher&&!launcher.contains(e.target))closeSiteAnalysisFanMenu();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSiteAnalysisFanMenu();});
   const siteAnalysisSettingsClose=el('siteAnalysisSettingsClose'); if(siteAnalysisSettingsClose&&!siteAnalysisSettingsClose.dataset.bound){siteAnalysisSettingsClose.dataset.bound='1';siteAnalysisSettingsClose.addEventListener('click',()=>closeSiteAnalysisSettings());}
   const siteAnalysisSettingsCancel=el('siteAnalysisSettingsCancel'); if(siteAnalysisSettingsCancel&&!siteAnalysisSettingsCancel.dataset.bound){siteAnalysisSettingsCancel.dataset.bound='1';siteAnalysisSettingsCancel.addEventListener('click',()=>closeSiteAnalysisSettings());}
   const siteAnalysisSettingsDialog=el('siteAnalysisSettingsDialog'); if(siteAnalysisSettingsDialog&&!siteAnalysisSettingsDialog.dataset.bound){siteAnalysisSettingsDialog.dataset.bound='1';siteAnalysisSettingsDialog.addEventListener('submit',e=>{e.preventDefault();applySiteAnalysisSettings();});siteAnalysisSettingsDialog.addEventListener('cancel',e=>{e.preventDefault();closeSiteAnalysisSettings();});}
