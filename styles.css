@@ -2189,3 +2189,11 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
   width:100%;
   min-width:330px;
 }
+\n/* v1.500 map Analyze Site launcher */
+.site-analysis-launch-button-hidden{display:none!important;}
+.analyze-site-map-button{position:absolute;top:14px;right:14px;z-index:910;width:64px;height:64px;padding:7px;border:0;border-radius:18px;background:radial-gradient(circle at 42% 35%,rgba(255,255,255,.68),rgba(255,190,55,.18) 45%,rgba(255,169,25,.08) 68%,transparent 72%);box-shadow:0 5px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.78),0 0 15px rgba(255,177,37,.62);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s ease,box-shadow .12s ease;}
+.analyze-site-map-button img{display:block;width:50px;height:auto;max-height:50px;object-fit:contain;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25));pointer-events:none;}
+.analyze-site-map-button:hover{transform:translateY(-1px) scale(1.025);box-shadow:0 6px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.82),0 0 20px rgba(255,177,37,.76);}
+.analyze-site-map-button:active{transform:translateY(1px) scale(.985);box-shadow:0 2px 5px rgba(0,0,0,.26),inset 0 1px 2px rgba(0,0,0,.12),0 0 12px rgba(255,177,37,.55);}
+.analyze-site-map-button:focus-visible{outline:3px solid #0b6da8;outline-offset:3px;}
+.analyze-site-map-button.hidden{display:none!important;}

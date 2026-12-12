@@ -4107,8 +4107,15 @@
     e.preventDefault();e.stopPropagation();
   }
   function updateSiteAnalysisButtonState(){
-    const button=el('analyzeSiteBtn');
-    if(button)button.disabled=!state.circleSelection?.circle;
+    const ready=!!(state.activeGeographicCentre&&Number.isFinite(Number(state.activeGeographicCentre.lat))&&Number.isFinite(Number(state.activeGeographicCentre.lng)));
+    const legacyButton=el('analyzeSiteBtn');
+    if(legacyButton)legacyButton.disabled=!ready;
+    const mapButton=el('analyzeSiteMapBtn');
+    if(mapButton){
+      mapButton.disabled=!ready;
+      mapButton.classList.toggle('hidden',!ready);
+      mapButton.setAttribute('aria-hidden',ready?'false':'true');
+    }
   }
   // ---------- Subjects / Groups ----------
   function normalizeSubjectMetric(m){
@@ -8298,7 +8305,8 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
 
   el('groupsClear').addEventListener('click',()=>renderChecklist('groupsList',[],'group',el('groupSearch').value));
 
-  const analyzeSiteButton=el('analyzeSiteBtn'); if(analyzeSiteButton&&!analyzeSiteButton.dataset.bound){analyzeSiteButton.dataset.bound='1';analyzeSiteButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!state.circleSelection?.circle)return;openSiteAnalysisSettings();});}
+  const analyzeSiteButton=el('analyzeSiteBtn'); if(analyzeSiteButton&&!analyzeSiteButton.dataset.bound){analyzeSiteButton.dataset.bound='1';analyzeSiteButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!state.activeGeographicCentre)return;openSiteAnalysisSettings();});}
+  const analyzeSiteMapButton=el('analyzeSiteMapBtn'); if(analyzeSiteMapButton&&!analyzeSiteMapButton.dataset.bound){analyzeSiteMapButton.dataset.bound='1';analyzeSiteMapButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const legacy=el('analyzeSiteBtn');if(!state.activeGeographicCentre||!legacy||legacy.disabled)return;legacy.click();});}
   const siteAnalysisSettingsClose=el('siteAnalysisSettingsClose'); if(siteAnalysisSettingsClose&&!siteAnalysisSettingsClose.dataset.bound){siteAnalysisSettingsClose.dataset.bound='1';siteAnalysisSettingsClose.addEventListener('click',()=>closeSiteAnalysisSettings());}
   const siteAnalysisSettingsCancel=el('siteAnalysisSettingsCancel'); if(siteAnalysisSettingsCancel&&!siteAnalysisSettingsCancel.dataset.bound){siteAnalysisSettingsCancel.dataset.bound='1';siteAnalysisSettingsCancel.addEventListener('click',()=>closeSiteAnalysisSettings());}
   const siteAnalysisSettingsDialog=el('siteAnalysisSettingsDialog'); if(siteAnalysisSettingsDialog&&!siteAnalysisSettingsDialog.dataset.bound){siteAnalysisSettingsDialog.dataset.bound='1';siteAnalysisSettingsDialog.addEventListener('submit',e=>{e.preventDefault();applySiteAnalysisSettings();});siteAnalysisSettingsDialog.addEventListener('cancel',e=>{e.preventDefault();closeSiteAnalysisSettings();});}
