@@ -3118,7 +3118,7 @@
 
   // ---------- Site Analysis popup shell ----------
   function getSiteAnalysisDefaultRadii(){
-    const subjectRadiusKm=state.circleSelection?.circle ? Math.max(0.1,Number(state.circleSelection.circle.getRadius())/1000) : 1;
+    const subjectRadiusKm=1;
     return {innerKm:subjectRadiusKm+1,outerKm:subjectRadiusKm+2};
   }
   function syncSiteAnalysisRadiusInputs(){
@@ -3414,10 +3414,10 @@
 
   async function renderSiteAnalysisCheckSurrounding(){
     const popup=ensureSiteAnalysisPopup();
-    if(!popup||!state.circleSelection?.circle)return false;
-    const circle=state.circleSelection.circle;
-    const center=circle.getLatLng();
-    const subjectRadius=Math.max(10,Number(circle.getRadius()));
+    const active=state.activeGeographicCentre;
+    if(!popup||!active||!Number.isFinite(Number(active.lat))||!Number.isFinite(Number(active.lng)))return false;
+    const center=L.latLng(Number(active.lat),Number(active.lng));
+    const subjectRadius=1000;
     const defaults=getSiteAnalysisDefaultRadii();
     const innerKm=state.rxSiteAnalysis.analysisRadiiCustomized && Number.isFinite(Number(state.rxSiteAnalysis.analysisInnerKm)) ? Number(state.rxSiteAnalysis.analysisInnerKm) : defaults.innerKm;
     const outerKm=state.rxSiteAnalysis.analysisRadiiCustomized && Number.isFinite(Number(state.rxSiteAnalysis.analysisOuterKm)) ? Number(state.rxSiteAnalysis.analysisOuterKm) : defaults.outerKm;
@@ -4036,7 +4036,6 @@
 
   async function openSiteAnalysisPopup(mode='hubs'){
     if(!state.activeGeographicCentre)return;
-    if(mode==='hubs'&&!state.circleSelection?.circle)return;
     const popup=ensureSiteAnalysisPopup();
     if(!popup)return;
     state.siteAnalysisLaunchMode=mode;
