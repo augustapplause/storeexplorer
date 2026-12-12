@@ -2204,15 +2204,20 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-analysis-fan-button img{display:block;width:35px;height:auto;max-width:35px;object-fit:contain;flex:0 0 35px;pointer-events:none;}
 .site-analysis-fan-button span{display:block;min-width:0;}
 .site-analysis-fan-menu.open .site-analysis-fan-button{opacity:1;pointer-events:auto;}
-.site-analysis-fan-menu.open .site-analysis-fan-hubs{transform:translate(-62px,52px) scale(1);}
-.site-analysis-fan-menu.open .site-analysis-fan-comparables{transform:translate(-92px,98px) scale(1);}
-.site-analysis-fan-menu.open .site-analysis-fan-migration{transform:translate(-122px,144px) scale(1);}
+.site-analysis-fan-menu.open .site-analysis-fan-hubs{transform:translate(-62px,56px) scale(1);}
+.site-analysis-fan-menu.open .site-analysis-fan-comparables{transform:translate(-92px,116px) scale(1);}
+.site-analysis-fan-menu.open .site-analysis-fan-migration{transform:translate(-122px,176px) scale(1);}
 .site-analysis-fan-button:hover{box-shadow:0 5px 12px rgba(0,0,0,.25);transform-origin:right center;}
-.site-analysis-fan-menu.open .site-analysis-fan-hubs:hover{transform:translate(-62px,52px) scale(1.03);}
-.site-analysis-fan-menu.open .site-analysis-fan-comparables:hover{transform:translate(-92px,98px) scale(1.03);}
-.site-analysis-fan-menu.open .site-analysis-fan-migration:hover{transform:translate(-122px,144px) scale(1.03);}
+.site-analysis-fan-menu.open .site-analysis-fan-hubs:hover{transform:translate(-62px,56px) scale(1.03);}
+.site-analysis-fan-menu.open .site-analysis-fan-comparables:hover{transform:translate(-92px,116px) scale(1.03);}
+.site-analysis-fan-menu.open .site-analysis-fan-migration:hover{transform:translate(-122px,176px) scale(1.03);}
 .site-analysis-fan-button:focus-visible{outline:3px solid #0b6da8;outline-offset:2px;}
 @media (prefers-reduced-motion:reduce){.site-analysis-fan-button{transition:none;}}
 
 /* v1.507 compact Migration Analysis metrics table */
 .migration-friction-card{width:290px;max-width:290px;}
+
+/* v1.508 destination-pick cursor and fan spacing */
+.site-analysis-migration-map.awaiting-route-destination,
+.site-analysis-migration-map.awaiting-route-destination .leaflet-grab,
+.site-analysis-migration-map.awaiting-route-destination .leaflet-interactive{cursor:crosshair!important;}

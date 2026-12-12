@@ -3805,6 +3805,7 @@
         const migrationAnalysis=body.querySelector('[data-migration-analysis]');
         let migrationRouteLayer=null,migrationDestinationHighlight=null,migrationRouteOrigin=null,migrationRouteDestination=null,migrationRouteRun=0;
         const setMigrationAnalysis=html=>{if(migrationAnalysis)migrationAnalysis.innerHTML=html;};
+        const setMigrationDestinationMode=active=>{mapEl?.classList.toggle('awaiting-route-destination',!!active);};
         const clearMigrationRoute=()=>{if(migrationRouteLayer){migrationMap.removeLayer(migrationRouteLayer);migrationRouteLayer=null;}if(migrationDestinationHighlight){migrationMap.removeLayer(migrationDestinationHighlight);migrationDestinationHighlight=null;}migrationRouteDestination=null;};
         const fmtKm=m=>`${(Number(m||0)/1000).toFixed(Number(m)>=10000?1:2)} km`;
         const renderMigrationRouteMetrics=(origin,destination,result,reference=null)=>{
@@ -3845,7 +3846,7 @@
               if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;
               const originMarker=L.circleMarker([lat,lng],{pane:'migrationDaOriginPane',interactive:true,radius:migrationRouteOrigin?.daId===id?6:4,color:'#263744',weight:migrationRouteOrigin?.daId===id?2.5:1.5,fillColor:'#ff9d2e',fillOpacity:1});
               originMarker.bindTooltip(`DA ${id} origin`,{direction:'top'});
-              originMarker.on('click',ev=>{L.DomEvent.stopPropagation(ev);migrationRouteOrigin={daId:id,latlng:L.latLng(lat,lng)};clearMigrationRoute();setMigrationAnalysis(`<div class="migration-friction-status">DA ${esc(id)} selected. Now click a destination anywhere on the map.</div>`);updateMigrationDaOriginPoints();});
+              originMarker.on('click',ev=>{L.DomEvent.stopPropagation(ev);migrationRouteOrigin={daId:id,latlng:L.latLng(lat,lng)};clearMigrationRoute();setMigrationDestinationMode(true);setMigrationAnalysis(`<div class="migration-friction-status">DA ${esc(id)} selected. Now click a destination anywhere on the map.</div>`);updateMigrationDaOriginPoints();});
               markers.push(originMarker);
             }catch{}
           }
@@ -3932,7 +3933,7 @@
             row.classList.toggle('is-selected',selected);
             row.setAttribute('aria-pressed',selected?'true':'false');
           });
-          if(migrationRouteOrigin&&!migrationSelectedDaIds.has(migrationRouteOrigin.daId)){migrationRouteOrigin=null;clearMigrationRoute();setMigrationAnalysis('Choose a highlighted DA origin point, then click a destination anywhere on the map.');}
+          if(migrationRouteOrigin&&!migrationSelectedDaIds.has(migrationRouteOrigin.daId)){migrationRouteOrigin=null;clearMigrationRoute();setMigrationDestinationMode(false);setMigrationAnalysis('Choose a highlighted DA origin point, then click a destination anywhere on the map.');}
           updateMigrationDaTotals();
           updateMigrationDaOriginPoints();
           if(scrollRow){
@@ -3950,6 +3951,7 @@
         const migrationDaMapClickHandler=event=>{
           if(migrationRouteOrigin){
             migrationRouteDestination={ll:L.latLng(event.latlng.lat,event.latlng.lng)};
+            setMigrationDestinationMode(false);
             if(migrationDestinationHighlight)migrationMap.removeLayer(migrationDestinationHighlight);
             migrationDestinationHighlight=L.circleMarker(migrationRouteDestination.ll,{pane:'migrationDaOriginPane',interactive:false,radius:7,color:'#263744',weight:2.5,fillColor:'#ffffff',fillOpacity:1}).addTo(migrationMap);
             calculateMigrationRoute();
