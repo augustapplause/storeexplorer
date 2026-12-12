@@ -2102,3 +2102,21 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
   overflow-x:hidden!important;
 }
 .site-analysis-migration-da-list{overflow:visible!important;max-height:none!important;}
+
+/* v1.492: preserve readable five-column Census DA widths and scroll as one aligned table */
+.census-da-table{
+  --da-cols:140px 92px 64px 70px 72px;
+  overflow:auto!important;
+  scrollbar-gutter:stable both-edges;
+}
+.census-da-table .da-table-grid{
+  width:max-content!important;
+  min-width:100%!important;
+  grid-template-columns:var(--da-cols)!important;
+}
+/* Customer Migration keeps its four-column geometry but restores a contained vertical scrollbar. */
+.site-analysis-migration-da-table{
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  scrollbar-gutter:stable!important;
+}

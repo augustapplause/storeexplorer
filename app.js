@@ -3722,13 +3722,34 @@
       if(migrationDaFeatures.length){
         const migrationSelectedDaIds=new Set();
         let migrationSelectedDaHighlightLayer=null;
+        let migrationDaOriginLayer=null;
         const daPane=migrationMap.createPane('migrationDaPane');
         daPane.style.zIndex='420';
         daPane.style.pointerEvents='auto';
         const highlightPane=migrationMap.createPane('migrationSelectedDaHighlightPane');
         highlightPane.style.zIndex='470';
         highlightPane.style.pointerEvents='none';
+        const originPane=migrationMap.createPane('migrationDaOriginPane');
+        originPane.style.zIndex='480';
+        originPane.style.pointerEvents='none';
         const migrationDaTotals=body.querySelector('.site-analysis-migration-da-totals');
+        const updateMigrationDaOriginPoints=()=>{
+          if(migrationDaOriginLayer){migrationMap.removeLayer(migrationDaOriginLayer);migrationDaOriginLayer=null;}
+          const markers=[];
+          for(const item of migrationDaItems){
+            const id=String(DA_ENGINE.getId(item.feature)||'').trim();
+            if(!migrationSelectedDaIds.has(id))continue;
+            try{
+              const pt=turf.pointOnFeature(item.feature);
+              const coords=pt?.geometry?.coordinates;
+              if(!Array.isArray(coords)||coords.length<2)continue;
+              const lng=Number(coords[0]),lat=Number(coords[1]);
+              if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;
+              markers.push(L.circleMarker([lat,lng],{pane:'migrationDaOriginPane',interactive:false,radius:4,color:'#263744',weight:1.5,fillColor:'#ff9d2e',fillOpacity:1}));
+            }catch{}
+          }
+          if(markers.length)migrationDaOriginLayer=L.layerGroup(markers).addTo(migrationMap);
+        };
         const updateMigrationDaTotals=()=>{
           let population=0,pop65=0,pop40=0;
           for(const item of migrationDaItems){
@@ -3811,6 +3832,7 @@
             row.setAttribute('aria-pressed',selected?'true':'false');
           });
           updateMigrationDaTotals();
+          updateMigrationDaOriginPoints();
           if(scrollRow){
             const row=[...migrationDaList?.querySelectorAll('.site-analysis-migration-da-row[data-da-id]')||[]].find(node=>String(node.dataset.daId||'')===id);
             row?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -3870,10 +3892,12 @@
             row.setAttribute('aria-pressed',selected?'true':'false');
           });
           updateMigrationDaTotals();
-        }else updateMigrationDaTotals();
+          updateMigrationDaOriginPoints();
+        }else{updateMigrationDaTotals();updateMigrationDaOriginPoints();}
         popup.migrationDaLayer=migrationDaLayer;
         popup.migrationDaMapClickHandler=migrationDaMapClickHandler;
         popup.migrationSelectedDaIds=migrationSelectedDaIds;
+        popup.migrationDaOriginLayer=migrationDaOriginLayer;
       }
     }
 
