@@ -2132,3 +2132,38 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .migration-friction-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding-top:8px;font-variant-numeric:tabular-nums;}
 .migration-friction-grid b{text-align:right;white-space:nowrap;}
 .migration-friction-note{margin-top:8px;padding-top:7px;border-top:1px solid #c9b96d;font-size:10px;line-height:1.3;color:#7a7461;}
+
+
+/* v1.494 migration table sizing, resizable split, and local route reference */
+.site-analysis-migration-da-table{--da-cols:55px 75px 48px 58px;--migration-da-height:260px;flex:0 0 var(--migration-da-height)!important;height:var(--migration-da-height)!important;max-height:none!important;}
+.census-da-table{--da-cols:55px 92px 64px 70px 72px;}
+.site-analysis-migration-resize-handle{flex:0 0 8px;height:8px;cursor:row-resize;background:linear-gradient(to bottom,#fff8cf 0,#fff8cf 3px,#8d8460 3px,#8d8460 5px,#fff8cf 5px);border-top:1px solid #c9b96d;border-bottom:1px solid #c9b96d;touch-action:none;}
+.site-analysis-migration-resize-handle:focus{outline:2px solid #263744;outline-offset:-2px;}
+.site-analysis-migration-future-empty{min-height:80px!important;align-items:flex-start!important;justify-content:flex-start!important;}
+.migration-friction-distance{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:7px 0;border-bottom:1px solid #c9b96d;font-variant-numeric:tabular-nums;}
+.migration-friction-distance b{text-align:right;}
+.migration-friction-head,.migration-friction-row{display:grid;grid-template-columns:minmax(92px,1fr) 55px 128px 52px;gap:5px;align-items:center;font-variant-numeric:tabular-nums;}
+.migration-friction-head{padding:7px 0 4px;font-size:9px;font-weight:800;color:#6b6757;border-bottom:1px solid #d9cc91;}
+.migration-friction-row{padding:4px 0;border-bottom:1px solid rgba(201,185,109,.45);font-size:11px;}
+.migration-friction-row b,.migration-friction-row span:nth-child(3),.migration-friction-head span:not(:first-child){text-align:right;}
+.migration-ref-pending{font-size:9px;color:#7a7461;}
+
+/* v1.495 responsive Site Analysis major-frame widths */
+.site-analysis-popup-body{
+  padding-right:40px;
+}
+.site-analysis-check-section{
+  width:100%;
+  min-width:928px;
+  max-width:none;
+}
+.site-analysis-comparables-section{
+  width:100%;
+  min-width:588px;
+  max-width:none;
+}
+.site-analysis-migration-section{
+  width:100%;
+  min-width:928px;
+  max-width:none;
+}
