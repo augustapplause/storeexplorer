@@ -1790,7 +1790,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-analysis-settings-number{width:108px;height:34px;padding:5px 8px;border:1px solid #b8c5ce;border-radius:6px;background:#fff;color:#163043;font-size:14px;font-weight:700;text-align:right;box-sizing:border-box;}
 .site-analysis-settings-checkbox{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:13px;font-weight:700;color:#405767;}
 .site-analysis-settings-checkbox input{width:17px;height:17px;accent-color:#7a3db8;}
-.site-analysis-popup-body{display:flex;flex-direction:column;align-items:flex-start;gap:24px;flex:1 1 auto;min-height:0;background:#fff;overflow:auto;padding:0 16px 24px 40px;box-sizing:border-box;}
+.site-analysis-popup-body{display:flex;flex-direction:column;align-items:flex-start;gap:24px;flex:1 1 auto;min-height:0;background:#fff;overflow:auto;padding:0 40px 24px 40px;box-sizing:border-box;}
 .site-analysis-regression-section{flex:0 0 auto;padding:14px;width:588px;max-width:100%;}
 .site-analysis-regression-section .regression-popup-close{display:none!important;}
 .site-analysis-regression-card{width:100%;box-sizing:border-box;}
@@ -1944,7 +1944,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 /* v1.479 Customer Migration Stage 3: fixed 1 km subject area + expanded workspace shell */
 .site-analysis-migration-section{flex:0 0 auto;padding:14px;width:928px;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden!important;}
 .site-analysis-migration-workspace-scroll{width:100%;max-width:100%;overflow:auto;border:1px solid #d8dee4;background:#f4f6f8;box-sizing:border-box;}
-.site-analysis-migration-workspace{display:grid;grid-template-columns:620px 330px;gap:14px;width:max-content;min-width:964px;padding:0;box-sizing:border-box;}
+.site-analysis-migration-workspace{display:grid;grid-template-columns:620px 330px;gap:14px;width:max-content;min-width:978px;padding:0 14px 0 0;box-sizing:border-box;}
 .site-analysis-migration-map-shell{position:relative;width:620px;min-width:620px;box-sizing:border-box;}
 .site-analysis-migration-map{width:620px;height:430px;min-width:620px;background:#e8edf0;box-sizing:border-box;}
 .site-analysis-migration-side{width:330px;min-width:330px;height:430px;box-sizing:border-box;background:#fff8cf;border:2px solid #111;display:flex;flex-direction:column;overflow:hidden;}
