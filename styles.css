@@ -2167,3 +2167,25 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
   min-width:928px;
   max-width:none;
 }
+
+/* v1.497 deterministic Customer Migration horizontal sizing */
+.site-analysis-migration-workspace{
+  display:grid;
+  grid-template-columns:calc(50% + 138px) calc(50% - 152px);
+  gap:14px;
+  width:100%;
+  min-width:964px;
+  padding:0;
+  box-sizing:border-box;
+}
+.site-analysis-migration-map-shell{
+  width:100%;
+  min-width:620px;
+}
+.site-analysis-migration-map{
+  width:100%;
+}
+.site-analysis-migration-side{
+  width:100%;
+  min-width:330px;
+}
