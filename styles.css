@@ -2142,7 +2142,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .site-analysis-migration-future-empty{min-height:80px!important;align-items:flex-start!important;justify-content:flex-start!important;}
 .migration-friction-distance{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:7px 0;border-bottom:1px solid #c9b96d;font-variant-numeric:tabular-nums;}
 .migration-friction-distance b{text-align:right;}
-.migration-friction-head,.migration-friction-row{display:grid;grid-template-columns:minmax(92px,1fr) 55px 128px 52px;gap:5px;align-items:center;font-variant-numeric:tabular-nums;}
+.migration-friction-head,.migration-friction-row{display:grid;grid-template-columns:minmax(92px,1fr) 55px 118px 70px;gap:5px;align-items:center;font-variant-numeric:tabular-nums;}
 .migration-friction-head{padding:7px 0 4px;font-size:9px;font-weight:800;color:#6b6757;border-bottom:1px solid #d9cc91;}
 .migration-friction-row{padding:4px 0;border-bottom:1px solid rgba(201,185,109,.45);font-size:11px;}
 .migration-friction-row b,.migration-friction-row span:nth-child(3),.migration-friction-head span:not(:first-child){text-align:right;}
