@@ -2217,12 +2217,12 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 /* v1.507 compact Migration Analysis metrics table */
 .migration-friction-card{width:290px;max-width:290px;}
 
-/* v1.510 destination-pick cursor and fan spacing */
+/* v1.511 destination-pick cursor and fan spacing */
 .site-analysis-migration-map.awaiting-route-destination,
 .site-analysis-migration-map.awaiting-route-destination .leaflet-grab,
 .site-analysis-migration-map.awaiting-route-destination .leaflet-interactive{cursor:crosshair!important;}
 
-/* v1.510 Customer Migration viewport regime + route audit */
+/* v1.511 Customer Migration viewport regime + route audit */
 .migration-route-audit-icon{background:transparent!important;border:0!important;}
 .migration-route-audit-triangle{display:block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid #fff;filter:drop-shadow(0 0 1px #111);}
 .migration-friction-card{width:290px;max-width:290px;}
