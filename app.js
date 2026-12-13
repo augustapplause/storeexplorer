@@ -3749,7 +3749,12 @@
 
     // Initial extent is always the full 3 km subject context. Primary sites inside
     // that radius are therefore visible without constraining the DA universe.
-    const initialBounds=L.circle(subject,{radius:3000}).getBounds();
+    const initialContext=turf.circle([subject.lng,subject.lat],3,{units:'kilometers',steps:64});
+    const initialBbox=turf.bbox(initialContext);
+    const initialBounds=L.latLngBounds(
+      [initialBbox[1],initialBbox[0]],
+      [initialBbox[3],initialBbox[2]]
+    );
     migrationMap.fitBounds(initialBounds.pad(.04),{maxZoom:14,animate:false});
 
     const daPane=migrationMap.createPane('migrationDaPane');daPane.style.zIndex='420';daPane.style.pointerEvents='none';
