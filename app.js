@@ -3747,15 +3747,19 @@
     const nearestPrimary=nearby[0]||null;
     if(noPrimary)noPrimary.hidden=!!nearestPrimary;
 
-    // Initial extent is always the full 3 km subject context. Primary sites inside
-    // that radius are therefore visible without constraining the DA universe.
-    const initialContext=turf.circle([subject.lng,subject.lat],3,{units:'kilometers',steps:64});
-    const initialBbox=turf.bbox(initialContext);
-    const initialBounds=L.latLngBounds(
-      [initialBbox[1],initialBbox[0]],
-      [initialBbox[3],initialBbox[2]]
-    );
-    migrationMap.fitBounds(initialBounds.pad(.04),{maxZoom:14,animate:false});
+    // Initial migration view: stay tight around the subject, expanding only as
+    // needed to include the nearest primary within 3 km. If none exists, use a
+    // 1.5 km subject-centred context. Users can pan/zoom outward to load more DAs.
+    let initialBounds;
+    if(nearestPrimary && nearestPrimary.distance>=250){
+      initialBounds=L.latLngBounds([subject,nearestPrimary.ll]).pad(.35);
+    }else{
+      const fallbackKm=nearestPrimary?0.75:1.5;
+      const initialContext=turf.circle([subject.lng,subject.lat],fallbackKm,{units:'kilometers',steps:48});
+      const initialBbox=turf.bbox(initialContext);
+      initialBounds=L.latLngBounds([initialBbox[1],initialBbox[0]],[initialBbox[3],initialBbox[2]]);
+    }
+    migrationMap.fitBounds(initialBounds,{maxZoom:15,animate:false});
 
     const daPane=migrationMap.createPane('migrationDaPane');daPane.style.zIndex='420';daPane.style.pointerEvents='none';
     const contextPane=migrationMap.createPane('migrationDaContextPane');contextPane.style.zIndex='455';contextPane.style.pointerEvents='none';
@@ -3832,31 +3836,37 @@
     // buffered bbox around the anchor DA can possibly satisfy the 5 m / 30 m rule.
     const migrationAdjacencyCandidates=(anchorItem)=>{try{const buffered=turf.buffer(anchorItem.feature,0.02,{units:'kilometers'}),bb=turf.bbox(buffered);return migrationViewportDAs.filter(item=>{if(item===anchorItem)return false;const cb=turf.bbox(item.feature);return cb[0]<=bb[2]&&cb[2]>=bb[0]&&cb[1]<=bb[3]&&cb[3]>=bb[1];});}catch{return migrationViewportDAs.filter(item=>item!==anchorItem);}};
     const updateMigrationDaTotals=()=>{let population=0,pop65=0,pop40=0,count=0;for(const item of migrationViewportDAs){const id=String(DA_ENGINE.getId(item.feature)||'').trim();if(!migrationSelectedDaIds.has(id))continue;count++;const a=censusAttributes(item.feature);population+=Number(a.totalPopulation)||0;pop65+=Number(a.population65Plus)||0;pop40+=Number(a.population40Plus)||0;}if(migrationDaTotals){const cells=migrationDaTotals.querySelectorAll('span');if(cells[0])cells[0].textContent=`${count} DA${count===1?'':'s'}`;if(cells[1])cells[1].textContent=fmtInt(population);if(cells[2])cells[2].textContent=fmtInt(pop65);if(cells[3])cells[3].textContent=fmtInt(pop40);}};
+    const migrationDaStyle=feature=>{
+      const id=String(DA_ENGINE.getId(feature)||'').trim();
+      if(migrationSelectedDaIds.has(id))return {...daStyle,color:'#ff9d2e',weight:4,opacity:1};
+      const inSubject=migrationContext.subjectIds.has(id),inPrimary=migrationContext.primaryIds.has(id);
+      if(inSubject&&inPrimary)return daStyle;
+      if(inSubject)return {...daStyle,color:'#c62828',weight:4,opacity:1};
+      if(inPrimary)return {...daStyle,color:'#2e9d58',weight:4,opacity:1};
+      return daStyle;
+    };
+    const renderMigrationDaPolygons=()=>{
+      if(migrationDaLayer){migrationMap.removeLayer(migrationDaLayer);migrationDaLayer=null;}
+      const features=migrationViewportDAs.map(x=>x.feature).filter(Boolean);
+      if(features.length)migrationDaLayer=L.geoJSON(turf.featureCollection(features),{pane:'migrationDaPane',interactive:false,style:migrationDaStyle}).addTo(migrationMap);
+    };
     const renderMigrationCentroids=()=>{
       if(migrationDaOriginLayer){migrationMap.removeLayer(migrationDaOriginLayer);migrationDaOriginLayer=null;}
-      const markers=[];
-      for(const item of migrationViewportDAs){const id=String(DA_ENGINE.getId(item.feature)||'').trim();try{const pt=turf.pointOnFeature(item.feature),coords=pt?.geometry?.coordinates;if(!Array.isArray(coords)||coords.length<2)continue;const lng=Number(coords[0]),lat=Number(coords[1]);if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;const originMarker=L.circleMarker([lat,lng],{pane:'migrationDaOriginPane',interactive:true,radius:migrationRouteOrigin?.daId===id?6:4,color:'#263744',weight:migrationRouteOrigin?.daId===id?2.5:1.5,fillColor:'#ff9d2e',fillOpacity:1});originMarker.bindTooltip(`DA ${id} origin`,{direction:'top'});originMarker.on('click',ev=>{L.DomEvent.stopPropagation(ev);migrationRouteOrigin={daId:id,latlng:L.latLng(lat,lng)};clearMigrationRoute();setMigrationDestinationMode(true);setMigrationAnalysis(`<div class="migration-friction-status">DA ${esc(id)} selected. Now click a destination anywhere on the map.</div>`);renderMigrationCentroids();});markers.push(originMarker);}catch{}}
+      const markers=[],showAll=migrationMap.getZoom()>=16;
+      for(const item of migrationViewportDAs){const id=String(DA_ENGINE.getId(item.feature)||'').trim();if(!showAll&&!migrationSelectedDaIds.has(id)&&migrationRouteOrigin?.daId!==id)continue;try{const pt=turf.pointOnFeature(item.feature),coords=pt?.geometry?.coordinates;if(!Array.isArray(coords)||coords.length<2)continue;const lng=Number(coords[0]),lat=Number(coords[1]);if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;const originMarker=L.circleMarker([lat,lng],{pane:'migrationDaOriginPane',interactive:true,radius:migrationRouteOrigin?.daId===id?6:4,color:'#263744',weight:migrationRouteOrigin?.daId===id?2.5:1.5,fillColor:'#ff9d2e',fillOpacity:1});originMarker.bindTooltip(`DA ${id} origin`,{direction:'top'});originMarker.on('click',ev=>{L.DomEvent.stopPropagation(ev);migrationRouteOrigin={daId:id,latlng:L.latLng(lat,lng)};clearMigrationRoute();setMigrationDestinationMode(true);setMigrationAnalysis(`<div class="migration-friction-status">DA ${esc(id)} selected. Now click a destination anywhere on the map.</div>`);renderMigrationCentroids();});markers.push(originMarker);}catch{}}
       if(markers.length)migrationDaOriginLayer=L.layerGroup(markers).addTo(migrationMap);
-    };
-    const renderMigrationContext=()=>{
-      if(migrationContextLayer){migrationMap.removeLayer(migrationContextLayer);migrationContextLayer=null;}
-      const features=[];
-      for(const item of migrationViewportDAs){const id=String(DA_ENGINE.getId(item.feature)||'').trim(),inSubject=migrationContext.subjectIds.has(id),inPrimary=migrationContext.primaryIds.has(id);if(inSubject===inPrimary)continue;features.push({feature:item.feature,color:inSubject?'#ff9d2e':'#2e9d58'});}
-      const layers=features.map(x=>L.geoJSON(x.feature,{pane:'migrationDaContextPane',interactive:false,style:{color:x.color,weight:4,opacity:1,fill:false}}));
-      if(layers.length)migrationContextLayer=L.layerGroup(layers).addTo(migrationMap);
     };
     const renderMigrationTable=()=>{
       if(!migrationDaList)return;const detail=[...migrationViewportDAs].sort((a,b)=>{const a65=Number(censusAttributes(a.feature).population65Plus)||0,b65=Number(censusAttributes(b.feature).population65Plus)||0;if(b65!==a65)return b65-a65;return String(DA_ENGINE.getId(a.feature)||'').localeCompare(String(DA_ENGINE.getId(b.feature)||''),undefined,{numeric:true,sensitivity:'base'});}).slice(0,500);
       migrationDaList.innerHTML=detail.length?detail.map(item=>{const a=censusAttributes(item.feature),id=String(DA_ENGINE.getId(item.feature)||''),selected=migrationSelectedDaIds.has(id);return `<div class="site-analysis-migration-da-row da-table-grid da-table-row${selected?' is-selected':''}" data-da-id="${esc(id)}" role="button" tabindex="0" aria-pressed="${selected?'true':'false'}"><span>${esc(id||'—')}</span><span>${fmtInt(a.totalPopulation)}</span><span>${fmtInt(a.population65Plus)}</span><span>${fmtInt(a.population40Plus)}</span></div>`;}).join(''):'<div class="empty-message">No DAs in the current viewport.</div>';
     };
-    const syncMigrationDaSelection=(daId,{multi=false,scrollRow=false}={})=>{const id=String(daId||'').trim();if(!id||!migrationViewportDAs.some(item=>String(DA_ENGINE.getId(item.feature)||'').trim()===id))return;if(multi){if(migrationSelectedDaIds.has(id))migrationSelectedDaIds.delete(id);else migrationSelectedDaIds.add(id);}else{if(migrationSelectedDaIds.size===1&&migrationSelectedDaIds.has(id))migrationSelectedDaIds.clear();else{migrationSelectedDaIds.clear();migrationSelectedDaIds.add(id);}}migrationDaList?.querySelectorAll('.site-analysis-migration-da-row[data-da-id]').forEach(row=>{const selected=migrationSelectedDaIds.has(String(row.dataset.daId||''));row.classList.toggle('is-selected',selected);row.setAttribute('aria-pressed',selected?'true':'false');});updateMigrationDaTotals();if(scrollRow){const row=[...migrationDaList?.querySelectorAll('.site-analysis-migration-da-row[data-da-id]')||[]].find(node=>String(node.dataset.daId||'')===id);row?.scrollIntoView({block:'nearest',inline:'nearest'});}};
+    const syncMigrationDaSelection=(daId,{multi=false,scrollRow=false}={})=>{const id=String(daId||'').trim();if(!id||!migrationViewportDAs.some(item=>String(DA_ENGINE.getId(item.feature)||'').trim()===id))return;if(multi){if(migrationSelectedDaIds.has(id))migrationSelectedDaIds.delete(id);else migrationSelectedDaIds.add(id);}else{if(migrationSelectedDaIds.size===1&&migrationSelectedDaIds.has(id))migrationSelectedDaIds.clear();else{migrationSelectedDaIds.clear();migrationSelectedDaIds.add(id);}}migrationDaList?.querySelectorAll('.site-analysis-migration-da-row[data-da-id]').forEach(row=>{const selected=migrationSelectedDaIds.has(String(row.dataset.daId||''));row.classList.toggle('is-selected',selected);row.setAttribute('aria-pressed',selected?'true':'false');});updateMigrationDaTotals();renderMigrationDaPolygons();renderMigrationCentroids();if(scrollRow){const row=[...migrationDaList?.querySelectorAll('.site-analysis-migration-da-row[data-da-id]')||[]].find(node=>String(node.dataset.daId||'')===id);row?.scrollIntoView({block:'nearest',inline:'nearest'});}};
     const computeContextGroups=()=>{
       if(contextReady||!migrationViewportDAs.length)return;const subjectPoint=turf.point([subject.lng,subject.lat]);const subjectItem=migrationViewportDAs.find(item=>{try{return turf.booleanPointInPolygon(subjectPoint,item.feature);}catch{return false;}});const primaryPoint=nearestPrimary?turf.point([nearestPrimary.ll.lng,nearestPrimary.ll.lat]):null;const primaryItem=primaryPoint?migrationViewportDAs.find(item=>{try{return turf.booleanPointInPolygon(primaryPoint,item.feature);}catch{return false;}}):null;
       if(subjectItem){const sid=String(DA_ENGINE.getId(subjectItem.feature)||'').trim();migrationContext.subjectDaId=sid;if(sid)migrationContext.subjectIds.add(sid);for(const item of migrationAdjacencyCandidates(subjectItem)){if(daSharesBoundaryEdge(subjectItem.feature,item.feature)){const id=String(DA_ENGINE.getId(item.feature)||'').trim();if(id)migrationContext.subjectIds.add(id);}}}
       if(primaryItem){const pid=String(DA_ENGINE.getId(primaryItem.feature)||'').trim();migrationContext.primaryDaId=pid;if(pid)migrationContext.primaryIds.add(pid);for(const item of migrationAdjacencyCandidates(primaryItem)){if(daSharesBoundaryEdge(primaryItem.feature,item.feature)){const id=String(DA_ENGINE.getId(item.feature)||'').trim();if(id)migrationContext.primaryIds.add(id);}}}
-      // Preserve the previous useful default: subject neighbourhood starts selected in the table,
-      // while contextual map colours remain independent of later selection changes.
-      for(const id of migrationContext.subjectIds)migrationSelectedDaIds.add(id);
+      // Context colours are persistent geography cues only. User selection is
+      // independent and starts empty so subject/primary red/green context is visible.
       contextReady=true;
     };
     const refreshMigrationViewportDAs=async()=>{
@@ -3867,8 +3877,7 @@
         const result=await selectCensusBoundary(boundary,codes,0,{boundaryType:'viewport',provinceModes:codes.map(provinceCode=>({provinceCode,mode:'partial'})),shouldRender:false});if(run!==migrationViewportRefreshRun)return;
         migrationViewportDAs=result?.selected||[];
         const visibleIds=new Set(migrationViewportDAs.map(item=>String(DA_ENGINE.getId(item.feature)||'').trim()));for(const id of [...migrationSelectedDaIds])if(!visibleIds.has(id))migrationSelectedDaIds.delete(id);
-        if(migrationDaLayer){migrationMap.removeLayer(migrationDaLayer);migrationDaLayer=null;}const features=migrationViewportDAs.map(x=>x.feature).filter(Boolean);if(features.length)migrationDaLayer=L.geoJSON(turf.featureCollection(features),{pane:'migrationDaPane',interactive:false,style:daStyle}).addTo(migrationMap);
-        computeContextGroups();renderMigrationContext();renderMigrationTable();updateMigrationDaTotals();renderMigrationCentroids();
+        computeContextGroups();renderMigrationDaPolygons();renderMigrationTable();updateMigrationDaTotals();renderMigrationCentroids();
         if(migrationRouteOrigin&&!visibleIds.has(migrationRouteOrigin.daId)){migrationRouteOrigin=null;clearMigrationRoute();setMigrationDestinationMode(false);setMigrationAnalysis('Choose any DA origin point in the viewport, then click a destination anywhere on the map.');}
         popup.migrationViewportDAs=migrationViewportDAs;
       }catch(err){console.warn('Migration viewport DA refresh failed',err);if(migrationDaList)migrationDaList.innerHTML='<div class="empty-message">Unable to load DAs for this viewport.</div>';}
