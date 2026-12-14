@@ -3581,14 +3581,16 @@
       const idx=path[j],node=nodes[idx];if(!node)continue;
       if(prevNode)routeM+=map.distance(L.latLng(prevNode[1]/scale,prevNode[2]/scale),L.latLng(node[1]/scale,node[2]/scale));
       prevNode=node;
-      const flags=Number(node?.[4])||0,adjEntries=(routing.adj instanceof Map?routing.adj.get(idx):routing.adj?.[idx])||[],adjDegree=Array.isArray(adjEntries)?adjEntries.length:0;
+      const flags=Number(node?.[4])||0,physicalDegree=Number(node?.[3])||0,isPhysicalIntersection=!!(flags&1);
       if(flags&2){
         if(lastSignalEvent&&routeM-lastSignalEvent.lastRouteM<=signalClusterM){lastSignalEvent.indices.push(idx);lastSignalEvent.lastRouteM=routeM;}
         else{lastSignalEvent={type:'signal',idx,indices:[idx],routeM,lastRouteM:routeM};events.push(lastSignalEvent);}
         continue;
       }
-      if(adjDegree>=4)events.push({type:'fourPlus',idx,indices:[idx],routeM,lastRouteM:routeM});
-      else if(adjDegree===3)events.push({type:'threeWay',idx,indices:[idx],routeM,lastRouteM:routeM});
+      // Compact routing adjacency is not physical intersection degree in roadgraph v5.
+      // Use the graph's stored physical degree + intersection flag for 3-way / 4+-way classification.
+      if(isPhysicalIntersection&&physicalDegree>=4)events.push({type:'fourPlus',idx,indices:[idx],routeM,lastRouteM:routeM,physicalDegree});
+      else if(isPhysicalIntersection&&physicalDegree===3)events.push({type:'threeWay',idx,indices:[idx],routeM,lastRouteM:routeM,physicalDegree});
     }
     return events;
   }
