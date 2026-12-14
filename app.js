@@ -3544,7 +3544,7 @@
   const migrationReferenceCache=new Map();
   function migrationBearingDeg(aLat,aLng,bLat,bLng){const r=Math.PI/180,p1=aLat*r,p2=bLat*r,dl=(bLng-aLng)*r;const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return (Math.atan2(y,x)*180/Math.PI+360)%360;}
   function migrationRouteTurns(routing,path,noiseToleranceDeg=45){if(!routing||!Array.isArray(path)||path.length<3)return 0;const {nodes,scale}=routing;let turns=0;for(let j=1;j<path.length-1;j++){const prev=nodes[path[j-1]],node=nodes[path[j]],next=nodes[path[j+1]];if(!prev||!node||!next)continue;const flags=Number(node?.[4])||0;if(!(flags&1))continue;const incoming=migrationBearingDeg(prev[1]/scale,prev[2]/scale,node[1]/scale,node[2]/scale),outgoing=migrationBearingDeg(node[1]/scale,node[2]/scale,next[1]/scale,next[2]/scale);let d=Math.abs(outgoing-incoming);if(d>180)d=360-d;if(d>noiseToleranceDeg)turns++;}return turns;}
-  function migrationRouteStats(routing,route){let intersections=0,fourPlus=0,signals=0;const accessTurns=2;if(!route)return {intersections,fourPlus,signals,networkTurns:0,accessTurns,turns:accessTurns};for(const i of route.path||[]){const n=routing.nodes[i],degree=Number(n?.[3])||0,flags=Number(n?.[4])||0;if(flags&1){intersections++;if(degree>=4)fourPlus++;}if(flags&2)signals++;}const networkTurns=migrationRouteTurns(routing,route.path);return {intersections,fourPlus,signals,networkTurns,accessTurns,turns:networkTurns+accessTurns};}
+  function migrationRouteStats(routing,route){let intersections=0,lessFour=0,fourPlus=0,signals=0;const accessTurns=2;if(!route)return {intersections,lessFour,fourPlus,signals,networkTurns:0,accessTurns,turns:accessTurns};for(const i of route.path||[]){const n=routing.nodes[i],degree=Number(n?.[3])||0,flags=Number(n?.[4])||0;if(flags&2){signals++;intersections++;}else if(flags&1){intersections++;if(degree>=4)fourPlus++;else lessFour++;}}const networkTurns=migrationRouteTurns(routing,route.path);return {intersections,lessFour,fourPlus,signals,networkTurns,accessTurns,turns:networkTurns+accessTurns};}
   function migrationSeededRandom(seed){let x=(seed>>>0)||0x6d2b79f5;return ()=>{x|=0;x=x+0x6D2B79F5|0;let t=Math.imul(x^x>>>15,1|x);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
   function migrationHashSeed(text){let h=2166136261>>>0;for(const ch of String(text)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
   function migrationPercentile(values,p){const a=values.filter(Number.isFinite).sort((x,y)=>x-y);if(!a.length)return NaN;const i=(a.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return lo===hi?a[lo]:a[lo]+(a[hi]-a[lo])*(i-lo);}
@@ -3554,7 +3554,7 @@
     if(migrationReferenceCache.has(key))return migrationReferenceCache.get(key);
     const promise=(async()=>{const {nodes,scale}=routing,local=[];for(let i=0;i<nodes.length;i++){const n=nodes[i],lat=n[1]/scale,lng=n[2]/scale;if(Math.abs(lat-subjectLatLng.lat)>.12||Math.abs(lng-subjectLatLng.lng)>.18)continue;const d=map.distance(subjectLatLng,L.latLng(lat,lng));if(d<=10000)local.push(i);}if(local.length<20)throw new Error('Not enough local road-network nodes for a reference sample.');
       const rng=migrationSeededRandom(migrationHashSeed(key)),samples=[],target=Math.max(500,actualStraightM),minStraight=target*.8,maxStraight=target*1.2,maxAttempts=count*30;
-      for(let attempt=0;attempt<maxAttempts&&samples.length<count;attempt++){const a=local[Math.floor(rng()*local.length)],na=nodes[a],alat=na[1]/scale,alng=na[2]/scale;let b=null,straight=0;for(let k=0;k<20;k++){const candidate=local[Math.floor(rng()*local.length)],nb=nodes[candidate];if(candidate===a)continue;const d=map.distance(L.latLng(alat,alng),L.latLng(nb[1]/scale,nb[2]/scale));if(d>=minStraight&&d<=maxStraight){b=candidate;straight=d;break;}}if(b===null)continue;const route=migrationShortestRoadRoute(routing,a,b);if(!route||!Number.isFinite(route.distanceM)||route.distanceM<=0)continue;const stats=migrationRouteStats(routing,route);samples.push({road:route.distanceM,circuity:route.distanceM/straight,turns:stats.turns,intersections:stats.intersections,fourPlus:stats.fourPlus,signals:stats.signals});if(samples.length%10===0)await new Promise(r=>setTimeout(r,0));}
+      for(let attempt=0;attempt<maxAttempts&&samples.length<count;attempt++){const a=local[Math.floor(rng()*local.length)],na=nodes[a],alat=na[1]/scale,alng=na[2]/scale;let b=null,straight=0;for(let k=0;k<20;k++){const candidate=local[Math.floor(rng()*local.length)],nb=nodes[candidate];if(candidate===a)continue;const d=map.distance(L.latLng(alat,alng),L.latLng(nb[1]/scale,nb[2]/scale));if(d>=minStraight&&d<=maxStraight){b=candidate;straight=d;break;}}if(b===null)continue;const route=migrationShortestRoadRoute(routing,a,b);if(!route||!Number.isFinite(route.distanceM)||route.distanceM<=0)continue;const stats=migrationRouteStats(routing,route);samples.push({road:route.distanceM,circuity:route.distanceM/straight,turns:stats.turns,lessFour:stats.lessFour,fourPlus:stats.fourPlus,signals:stats.signals});if(samples.length%10===0)await new Promise(r=>setTimeout(r,0));}
       if(samples.length<Math.min(50,count))throw new Error(`Only ${samples.length} comparable local routes could be sampled.`);return samples;})();migrationReferenceCache.set(key,promise);return promise;}
 
   function siteCompRoadMetricFromIndex(idx,lat,lon,key,radius){if(!idx)return key==='nearestSignal'?9999:0;const {nodes,scale,grid,cell}=idx,latRad=lat*Math.PI/180,kmLat=111.32,kmLon=Math.max(1,111.32*Math.cos(latRad)),searchKm=key==='nearestSignal'?2:Math.max(.05,Number(radius)||1),dr=Math.ceil(searchKm/(kmLat*cell))+1,dc=Math.ceil(searchKm/(kmLon*cell))+1,gr=Math.floor(lat/cell),gc=Math.floor(lon/cell),majorMask=1|2|4|8|16|32|64|128|256|512;let count=0,major=0,total=0,nearest=Infinity;for(let r=gr-dr;r<=gr+dr;r++)for(let c=gc-dc;c<=gc+dc;c++)for(const i of grid.get(`${r},${c}`)||[]){const n=nodes[i],nlat=n[1]/scale,nlon=n[2]/scale,d=map.distance(L.latLng(lat,lon),L.latLng(nlat,nlon))/1000;if(d>searchKm)continue;const degree=Number(n[3])||0,flags=Number(n[4])||0,mask=Number(n[5])||0;if(key==='fourPlus2'&&degree>=4)count++;else if(key==='majorShare1'){total++;if(mask&majorMask)major++;}else if(key==='signalized1'&&(flags&2))count++;else if(key==='nearestSignal'&&(flags&2))nearest=Math.min(nearest,d*1000);}if(key==='majorShare1')return total?major/total:0;if(key==='nearestSignal')return Number.isFinite(nearest)?nearest:9999;return count;}
@@ -3674,6 +3674,10 @@
       window.removeEventListener('resize',popup.migrationMapResizeHandler);
       popup.migrationMapResizeHandler=null;
     }
+    if(popup?.migrationRouteEscapeHandler){
+      document.removeEventListener('keydown',popup.migrationRouteEscapeHandler);
+      popup.migrationRouteEscapeHandler=null;
+    }
     if(migrationMap){
       try{migrationMap.remove();}catch{}
     }
@@ -3694,6 +3698,10 @@
         <div class="site-analysis-migration-workspace">
           <div class="site-analysis-migration-map-shell">
             <div id="siteAnalysisMigrationMap" class="site-analysis-migration-map" aria-label="Customer Migration map"></div>
+            <div class="migration-route-summary-card" data-migration-route-card hidden>
+              <div class="migration-route-summary-head" data-migration-route-drag><strong>Route friction</strong><button type="button" class="migration-route-summary-close" data-migration-route-close aria-label="Close route analysis">×</button></div>
+              <div class="migration-route-summary-body" data-migration-route-summary-body>Choose a destination on the map.</div>
+            </div>
             <div class="site-analysis-migration-no-primary" hidden>No primary sites within 3 km</div>
           </div>
           <aside class="site-analysis-migration-side" aria-label="Customer Migration future analysis panel">
@@ -3715,6 +3723,10 @@
     const migrationDaList=body.querySelector('.site-analysis-migration-da-list');
     const migrationDaTotals=body.querySelector('.site-analysis-migration-da-totals');
     const migrationAnalysis=body.querySelector('[data-migration-analysis]');
+    const migrationRouteCard=body.querySelector('[data-migration-route-card]');
+    const migrationRouteCardBody=body.querySelector('[data-migration-route-summary-body]');
+    const migrationRouteCardClose=body.querySelector('[data-migration-route-close]');
+    const migrationRouteCardDrag=body.querySelector('[data-migration-route-drag]');
     if(!mapEl)return false;
 
     const migrationMap=L.map(mapEl,{zoomControl:true,attributionControl:true,preferCanvas:false});
@@ -3777,18 +3789,26 @@
 
     const setMigrationAnalysis=html=>{if(migrationAnalysis)migrationAnalysis.innerHTML=html;};
     const setMigrationDestinationMode=active=>{mapEl?.classList.toggle('awaiting-route-destination',!!active);};
+    const showMigrationRouteCard=html=>{if(!migrationRouteCard||!migrationRouteCardBody)return;migrationRouteCard.hidden=false;migrationRouteCardBody.innerHTML=html;};
+    const hideMigrationRouteCard=()=>{if(migrationRouteCard)migrationRouteCard.hidden=true;};
     const clearMigrationRoute=()=>{
       if(migrationRouteLayer){migrationMap.removeLayer(migrationRouteLayer);migrationRouteLayer=null;}
       if(migrationRouteAuditLayer){migrationMap.removeLayer(migrationRouteAuditLayer);migrationRouteAuditLayer=null;}
       if(migrationDestinationHighlight){migrationMap.removeLayer(migrationDestinationHighlight);migrationDestinationHighlight=null;}
       migrationRouteDestination=null;
     };
+    const cancelMigrationRouting=()=>{migrationRouteRun++;migrationRouteOrigin=null;clearMigrationRoute();setMigrationDestinationMode(false);hideMigrationRouteCard();setMigrationAnalysis('Choose any DA origin point in the viewport, then click a destination anywhere on the map.');renderMigrationCentroids();};
     const fmtKm=m=>`${(Number(m||0)/1000).toFixed(Number(m)>=10000?1:2)} km`;
-    const renderMigrationRouteMetrics=(origin,destination,result,reference=null)=>{
+    const renderMigrationRouteSummary=(origin,destination,result)=>{
       const straight=origin.latlng.distanceTo(destination.ll),routeM=result.totalDistanceM,ratio=straight>0?routeM/straight:null;
-      const metrics=[['Circuity',ratio,'circuity',v=>Number.isFinite(v)?v.toFixed(2)+'×':'—'],['Turns',result.turns,'turns',v=>fmtInt(v)],['Intersections',result.intersections,'intersections',v=>fmtInt(v)],['4+ leg intersections',result.fourPlus,'fourPlus',v=>fmtInt(v)],['Signalized intersections',result.signals,'signals',v=>fmtInt(v)]];
-      const rows=metrics.map(([label,value,key,fmt])=>{let ref='<span class="migration-ref-pending">Calculating…</span>',pct='—';if(reference?.length){const vals=reference.map(x=>Number(x[key])).filter(Number.isFinite),q1=migrationPercentile(vals,.25),med=migrationPercentile(vals,.5),q3=migrationPercentile(vals,.75),rank=migrationRankPercentile(vals,Number(value));ref=`${fmt(q1)} / ${fmt(med)} / ${fmt(q3)}`;pct=Number.isFinite(rank)?`P${Math.round(rank)}`:'—';}return `<div class="migration-friction-row"><span>${label}</span><b>${fmt(value)}</b><span>${ref}</span><b>${pct}</b></div>`;}).join('');
-      setMigrationAnalysis(`<div class="migration-friction-card"><div class="migration-friction-pair"><strong>DA ${esc(origin.daId)}</strong><span>→</span><strong>Selected point</strong></div><div class="migration-friction-distance"><span>Straight-line distance</span><b>${fmtKm(straight)}</b><span>Road distance</span><b>${fmtKm(routeM)}</b></div><div class="migration-friction-head"><span>Metric</span><span>Route</span><span>Local Q1 / Median / Q3</span><span>Percentile</span></div>${rows}<div class="migration-friction-note">Reference: ${reference?.length||100} deterministic local shortest routes of similar straight-line length. Route line is schematic between compact roadgraph nodes; road distance uses stored network edge lengths.</div></div>`);
+      showMigrationRouteCard(`<div class="migration-route-summary-pair"><b>DA ${esc(origin.daId)}</b><span>→</span><b>Selected point</b></div><div class="migration-route-summary-metrics"><span>Distance</span><b>${fmtKm(routeM)}</b><span>Circuity</span><b>${Number.isFinite(ratio)?ratio.toFixed(2)+'×':'—'}</b><span>Turns</span><b>${fmtInt(result.turns)}</b></div><div class="migration-route-summary-junctions"><div class="migration-route-summary-officer" aria-hidden="true"></div><div class="migration-route-summary-jrows"><span>Signal</span><b>${fmtInt(result.signals)}</b><span>4+</span><b>${fmtInt(result.fourPlus)}</b><span>&lt;4</span><b>${fmtInt(result.lessFour)}</b></div></div><div class="migration-route-summary-straight">Straight line ${fmtKm(straight)}</div>`);
+    };
+    const renderMigrationRouteMetrics=(origin,destination,result,reference=null)=>{
+      const straight=origin.latlng.distanceTo(destination.ll),ratio=straight>0?result.totalDistanceM/straight:null;
+      const metrics=[['Circuity',ratio,'circuity',v=>Number.isFinite(v)?v.toFixed(2)+'×':'—'],['Turns',result.turns,'turns',v=>fmtInt(v)],['Signal',result.signals,'signals',v=>fmtInt(v)],['4+',result.fourPlus,'fourPlus',v=>fmtInt(v)],['<4',result.lessFour,'lessFour',v=>fmtInt(v)]];
+      const rows=metrics.map(([label,value,key,fmt])=>{let ref='<span class="migration-ref-pending">Calculating…</span>',pct='—';if(reference?.length){const vals=reference.map(x=>Number(x[key])).filter(Number.isFinite),q1=migrationPercentile(vals,.25),med=migrationPercentile(vals,.5),q3=migrationPercentile(vals,.75),rank=migrationRankPercentile(vals,Number(value));ref=`${fmt(q1)} / ${fmt(med)} / ${fmt(q3)}`;pct=Number.isFinite(rank)?`P${Math.round(rank)}`:'—';}return `<div class="migration-reference-row"><span>${label}</span><span>${ref}</span><b>${pct}</b></div>`;}).join('');
+      setMigrationAnalysis(`<div class="migration-reference-card"><div class="migration-reference-head"><span>Metric</span><span>Local Q1 / Median / Q3</span><span>Percentile</span></div>${rows}<div class="migration-friction-note">Reference: ${reference?.length||100} deterministic local shortest routes of similar straight-line length.</div></div>`);
+      renderMigrationRouteSummary(origin,destination,result);
     };
     const routeNodeTurnAngle=(routing,path,j)=>{
       if(j<=0||j>=path.length-1)return 0;const {nodes,scale}=routing,prev=nodes[path[j-1]],node=nodes[path[j]],next=nodes[path[j+1]];if(!prev||!node||!next)return 0;
@@ -3800,8 +3820,8 @@
       for(let j=0;j<(route.path||[]).length;j++){
         const idx=route.path[j],node=nodes[idx];if(!node)continue;
         const degree=Number(node?.[3])||0,flags=Number(node?.[4])||0,labels=[];
-        if(flags&1){labels.push('Intersection');if(degree>=4)labels.push('4+ leg intersection');}
-        if(flags&2)labels.push('Signalized intersection');
+        if(flags&2)labels.push('Signal');
+        else if(flags&1)labels.push(degree>=4?'4+':'<4');
         if((flags&1)&&routeNodeTurnAngle(routing,route.path,j)>45)labels.push('Turn');
         if(!labels.length||seen.has(idx))continue;seen.add(idx);
         const icon=L.divIcon({className:'migration-route-audit-icon',html:'<span class="migration-route-audit-triangle"></span>',iconSize:[10,10],iconAnchor:[5,5]});
@@ -3813,7 +3833,7 @@
       migrationRouteAuditLayer=L.layerGroup(markers).addTo(migrationMap);
     };
     const calculateMigrationRoute=async()=>{
-      if(!migrationRouteOrigin||!migrationRouteDestination)return;const run=++migrationRouteRun;setMigrationAnalysis('<div class="migration-friction-status">Calculating shortest road route…</div>');
+      if(!migrationRouteOrigin||!migrationRouteDestination)return;const run=++migrationRouteRun;showMigrationRouteCard('<div class="migration-route-summary-wait">Calculating shortest road route…</div>');setMigrationAnalysis('<div class="migration-friction-status">Calculating local reference…</div>');
       try{
         const origin=migrationRouteOrigin,destination=migrationRouteDestination;const originCode=await siteCompProvinceCodeForSubject(origin.latlng.lat,origin.latlng.lng);const destCode=await siteCompProvinceCodeForSubject(destination.ll.lat,destination.ll.lng);
         if(!originCode||!destCode||originCode!==destCode)throw new Error('Route crosses a provincial roadgraph boundary and is not available in this prototype.');
@@ -3852,8 +3872,8 @@
     };
     const renderMigrationCentroids=()=>{
       if(migrationDaOriginLayer){migrationMap.removeLayer(migrationDaOriginLayer);migrationDaOriginLayer=null;}
-      const markers=[],showAll=migrationMap.getZoom()>=16;
-      for(const item of migrationViewportDAs){const id=String(DA_ENGINE.getId(item.feature)||'').trim();if(!showAll&&!migrationSelectedDaIds.has(id)&&migrationRouteOrigin?.daId!==id)continue;try{const pt=turf.pointOnFeature(item.feature),coords=pt?.geometry?.coordinates;if(!Array.isArray(coords)||coords.length<2)continue;const lng=Number(coords[0]),lat=Number(coords[1]);if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;const originMarker=L.circleMarker([lat,lng],{pane:'migrationDaOriginPane',interactive:true,radius:migrationRouteOrigin?.daId===id?6:4,color:'#263744',weight:migrationRouteOrigin?.daId===id?2.5:1.5,fillColor:'#ff9d2e',fillOpacity:1});originMarker.bindTooltip(`DA ${id} origin`,{direction:'top'});originMarker.on('click',ev=>{L.DomEvent.stopPropagation(ev);migrationRouteOrigin={daId:id,latlng:L.latLng(lat,lng)};clearMigrationRoute();setMigrationDestinationMode(true);setMigrationAnalysis(`<div class="migration-friction-status">DA ${esc(id)} selected. Now click a destination anywhere on the map.</div>`);renderMigrationCentroids();});markers.push(originMarker);}catch{}}
+      const markers=[],showAll=migrationMap.getZoom()>=15;
+      for(const item of migrationViewportDAs){const id=String(DA_ENGINE.getId(item.feature)||'').trim();if(!showAll&&!migrationSelectedDaIds.has(id)&&migrationRouteOrigin?.daId!==id)continue;try{const pt=turf.pointOnFeature(item.feature),coords=pt?.geometry?.coordinates;if(!Array.isArray(coords)||coords.length<2)continue;const lng=Number(coords[0]),lat=Number(coords[1]);if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;const originMarker=L.circleMarker([lat,lng],{pane:'migrationDaOriginPane',interactive:true,radius:migrationRouteOrigin?.daId===id?6:4,color:'#263744',weight:migrationRouteOrigin?.daId===id?2.5:1.5,fillColor:'#ff9d2e',fillOpacity:1});originMarker.bindTooltip(`DA ${id} origin`,{direction:'top'});originMarker.on('click',ev=>{L.DomEvent.stopPropagation(ev);migrationRouteOrigin={daId:id,latlng:L.latLng(lat,lng)};clearMigrationRoute();setMigrationDestinationMode(true);setMigrationAnalysis('<div class="migration-friction-status">Choose a destination on the map, or close the route card to return to DA selection.</div>');showMigrationRouteCard(`<div class="migration-route-summary-wait"><b>DA ${esc(id)}</b><br>Choose a destination on the map.</div>`);renderMigrationCentroids();});markers.push(originMarker);}catch{}}
       if(markers.length)migrationDaOriginLayer=L.layerGroup(markers).addTo(migrationMap);
     };
     const renderMigrationTable=()=>{
@@ -3878,7 +3898,7 @@
         migrationViewportDAs=result?.selected||[];
         const visibleIds=new Set(migrationViewportDAs.map(item=>String(DA_ENGINE.getId(item.feature)||'').trim()));for(const id of [...migrationSelectedDaIds])if(!visibleIds.has(id))migrationSelectedDaIds.delete(id);
         computeContextGroups();renderMigrationDaPolygons();renderMigrationTable();updateMigrationDaTotals();renderMigrationCentroids();
-        if(migrationRouteOrigin&&!visibleIds.has(migrationRouteOrigin.daId)){migrationRouteOrigin=null;clearMigrationRoute();setMigrationDestinationMode(false);setMigrationAnalysis('Choose any DA origin point in the viewport, then click a destination anywhere on the map.');}
+        if(migrationRouteOrigin&&!visibleIds.has(migrationRouteOrigin.daId)){migrationRouteOrigin=null;clearMigrationRoute();setMigrationDestinationMode(false);hideMigrationRouteCard();setMigrationAnalysis('Choose any DA origin point in the viewport, then click a destination anywhere on the map.');}
         popup.migrationViewportDAs=migrationViewportDAs;
       }catch(err){console.warn('Migration viewport DA refresh failed',err);if(migrationDaList)migrationDaList.innerHTML='<div class="empty-message">Unable to load DAs for this viewport.</div>';}
     };
@@ -3887,6 +3907,12 @@
     migrationMap.on('click',migrationDaMapClickHandler);
     migrationDaList?.addEventListener('click',event=>{const row=event.target.closest('.site-analysis-migration-da-row[data-da-id]');if(!row)return;event.preventDefault();syncMigrationDaSelection(row.dataset.daId,{multi:!!(event.shiftKey||event.ctrlKey||event.metaKey)});});
     migrationDaList?.addEventListener('keydown',event=>{if(event.key!=='Enter'&&event.key!==' ')return;const row=event.target.closest('.site-analysis-migration-da-row[data-da-id]');if(!row)return;event.preventDefault();syncMigrationDaSelection(row.dataset.daId,{multi:!!(event.shiftKey||event.ctrlKey||event.metaKey)});});
+
+    migrationRouteCardClose?.addEventListener('click',cancelMigrationRouting);
+    const migrationRouteEscapeHandler=e=>{if(e.key==='Escape'&&migrationRouteOrigin)cancelMigrationRouting();};
+    document.addEventListener('keydown',migrationRouteEscapeHandler);
+    popup.migrationRouteEscapeHandler=migrationRouteEscapeHandler;
+    if(migrationRouteCard&&migrationRouteCardDrag){let cardDrag=null;migrationRouteCardDrag.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const cardRect=migrationRouteCard.getBoundingClientRect(),shellRect=mapEl.getBoundingClientRect();cardDrag={dx:e.clientX-cardRect.left,dy:e.clientY-cardRect.top,shellRect};migrationRouteCardDrag.setPointerCapture?.(e.pointerId);e.preventDefault();});migrationRouteCardDrag.addEventListener('pointermove',e=>{if(!cardDrag)return;const shell=mapEl.getBoundingClientRect(),card=migrationRouteCard.getBoundingClientRect(),maxX=Math.max(0,shell.width-card.width),maxY=Math.max(0,shell.height-card.height),x=Math.max(0,Math.min(maxX,e.clientX-shell.left-cardDrag.dx)),y=Math.max(0,Math.min(maxY,e.clientY-shell.top-cardDrag.dy));migrationRouteCard.style.left=`${x}px`;migrationRouteCard.style.top=`${y}px`;migrationRouteCard.style.right='auto';});const endCardDrag=()=>{cardDrag=null;};migrationRouteCardDrag.addEventListener('pointerup',endCardDrag);migrationRouteCardDrag.addEventListener('pointercancel',endCardDrag);}
 
     popup.migrationMap=migrationMap;popup.migrationDaMapClickHandler=migrationDaMapClickHandler;popup.migrationSelectedDaIds=migrationSelectedDaIds;
     // Perform exactly one initial migration DA refresh after the initial bounds are set,
