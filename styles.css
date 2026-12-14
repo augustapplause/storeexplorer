@@ -2312,7 +2312,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .migration-destination-icon.is-d1 span{border-color:#198f3d;color:#198f3d;}
 .migration-destination-icon.is-d2 span{border-color:#c9272c;color:#c9272c;}
 
-/* v1.518 migration comparison consolidated layout */
+/* v1.519 migration comparison consolidated layout */
 .migration-compare-card{
   position:absolute;top:70px;left:12px;z-index:730;
   width:520px;height:315px;min-width:320px;min-height:150px;
@@ -2348,3 +2348,33 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .migration-compare-totals{background:#7a3db8;color:#fff;border:1px solid #111;font-size:12px;font-weight:500;position:sticky;bottom:0;z-index:2;margin-top:0;}
 .migration-compare-totals>*{padding:6px 8px;border-right:1px solid rgba(255,255,255,.24);box-sizing:border-box;color:#fff;}
 .migration-compare-totals b{text-align:right;font-size:13px;font-weight:500;color:#fff;}
+
+
+/* v1.519 Migration modular launcher + compact comparison typography */
+.migration-launch-menu{position:absolute;top:62px;right:12px;z-index:721;display:flex;flex-direction:column;gap:7px;align-items:flex-end;}
+.migration-launch-menu[hidden]{display:none!important;}
+.migration-launch-menu button{width:190px;min-height:44px;padding:8px 12px;border:2px solid #111;background:#fff;color:#111;font-size:14px;font-weight:500;text-align:left;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.18);}
+.migration-launch-menu button:disabled{opacity:.45;cursor:not-allowed;}
+.migration-compare-status{font-size:14px;}
+.migration-compare-status.is-prompt{font-size:14px;color:#000;font-weight:500;}
+.migration-compare-grid{width:360px;min-width:360px;max-width:360px;font-size:14px;}
+.migration-compare-da-block{width:360px;margin-bottom:5px;}
+.migration-compare-da-meta{grid-template-columns:120px 125px 105px;gap:5px;padding:7px;}
+.migration-compare-da-meta>span,.migration-compare-da{font-size:14px;}
+.migration-compare-matrix-head,.migration-compare-metric-row,.migration-compare-totals{grid-template-columns:100px 130px 130px;width:360px;font-size:14px;}
+.migration-compare-matrix-head{font-size:14px;font-weight:500;}
+.migration-compare-matrix-head>*{padding:6px 8px;}
+.migration-compare-metric-row{font-size:14px;}
+.migration-compare-metric-row>*{padding:5px 8px;}
+.migration-compare-totals{font-size:14px;font-weight:500;}
+.migration-compare-totals b{font-size:14px;font-weight:500;}
+.migration-route-analysis{width:230px;border:1px solid #111;font-variant-numeric:tabular-nums;font-size:14px;}
+.migration-route-analysis-head,.migration-route-analysis-row{display:grid;grid-template-columns:100px 130px;align-items:center;}
+.migration-route-analysis-head{background:#fff3aa;border-bottom:1px solid #111;font-weight:500;}
+.migration-route-analysis-head>*,.migration-route-analysis-row>*{padding:6px 8px;border-right:1px solid rgba(71,103,125,.15);box-sizing:border-box;}
+.migration-route-analysis-row{border-bottom:1px solid rgba(71,103,125,.14);}
+.migration-route-analysis-row b{text-align:right;font-weight:500;}
+
+.migration-compare-totals-host{flex:0 0 auto;padding:0 8px 8px;background:#fff8cf;}
+.migration-compare-totals-host[hidden]{display:none!important;}
+.migration-compare-totals-host .migration-compare-totals{position:static;margin:0;width:360px;}
