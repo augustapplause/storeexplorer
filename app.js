@@ -3551,7 +3551,29 @@
 
   const migrationReferenceCache=new Map();
   function migrationBearingDeg(aLat,aLng,bLat,bLng){const r=Math.PI/180,p1=aLat*r,p2=bLat*r,dl=(bLng-aLng)*r;const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return (Math.atan2(y,x)*180/Math.PI+360)%360;}
-  function migrationRouteTurns(routing,path,turnThresholdDeg=60){if(!routing||!Array.isArray(path)||path.length<3)return 0;const {nodes,scale}=routing;let turns=0;for(let j=1;j<path.length-1;j++){const prev=nodes[path[j-1]],node=nodes[path[j]],next=nodes[path[j+1]];if(!prev||!node||!next)continue;const adjDegree=Array.isArray(routing.adj?.[path[j]])?routing.adj[path[j]].length:0;if(adjDegree<3)continue;const incoming=migrationBearingDeg(prev[1]/scale,prev[2]/scale,node[1]/scale,node[2]/scale),outgoing=migrationBearingDeg(node[1]/scale,node[2]/scale,next[1]/scale,next[2]/scale);let d=Math.abs(outgoing-incoming);if(d>180)d=360-d;/* Compact v5 has topology/highway class but no OSM way identity. Treat only a substantial left/right departure at a real junction as a turn; ordinary through-road curvature is not a turn. */if(d>turnThresholdDeg)turns++;}return turns;}
+  function migrationTurnDeflectionDeg(routing,fromIdx,viaIdx,toIdx){
+    const {nodes,scale}=routing||{},prev=nodes?.[fromIdx],node=nodes?.[viaIdx],next=nodes?.[toIdx];
+    if(!prev||!node||!next)return NaN;
+    const incoming=migrationBearingDeg(prev[1]/scale,prev[2]/scale,node[1]/scale,node[2]/scale),outgoing=migrationBearingDeg(node[1]/scale,node[2]/scale,next[1]/scale,next[2]/scale);
+    let d=Math.abs(outgoing-incoming);if(d>180)d=360-d;return d;
+  }
+  function migrationRouteTurnEvents(routing,route,turnThresholdDeg=45){
+    const events=[],path=route?.path||[];
+    if(!routing||path.length<3)return events;
+    for(let j=1;j<path.length-1;j++){
+      const prevIdx=path[j-1],idx=path[j],nextIdx=path[j+1],neighbors=(routing.adj?.[idx]||[]).map(e=>Array.isArray(e)?e[0]:e).filter(n=>n!==prevIdx);
+      if(neighbors.length<2)continue; // route node has fewer than 3 actual adjacencies: no junction choice
+      const chosenDeflection=migrationTurnDeflectionDeg(routing,prevIdx,idx,nextIdx);if(!Number.isFinite(chosenDeflection))continue;
+      let bestDeflection=Infinity,bestIdx=null;
+      for(const candidate of neighbors){const d=migrationTurnDeflectionDeg(routing,prevIdx,idx,candidate);if(Number.isFinite(d)&&d<bestDeflection){bestDeflection=d;bestIdx=candidate;}}
+      // A turn is a substantial departure from the natural through continuation. If the road itself ends at a T/Y junction
+      // (even the straightest available branch is a substantial departure), taking either branch is a turn.
+      const roadEndsHere=bestDeflection>turnThresholdDeg;
+      const leavesNaturalContinuation=nextIdx!==bestIdx&&chosenDeflection>turnThresholdDeg;
+      if(roadEndsHere||leavesNaturalContinuation)events.push({type:'turn',idx,indices:[idx],pathIndex:j,deflectionDeg:chosenDeflection,bestDeflectionDeg:bestDeflection});
+    }
+    return events;
+  }
   function migrationRouteIntersectionEvents(routing,route,signalClusterM=50){
     const events=[],path=route?.path||[],nodes=routing?.nodes||[],scale=routing?.scale||1;
     let routeM=0,lastSignalEvent=null,prevNode=null;
@@ -3570,7 +3592,14 @@
     }
     return events;
   }
-  function migrationRouteStats(routing,route){let intersections=0,lessFour=0,fourPlus=0,signals=0;const accessTurns=0;if(!route)return {intersections,lessFour,fourPlus,signals,networkTurns:0,accessTurns,turns:0};for(const event of migrationRouteIntersectionEvents(routing,route)){intersections++;if(event.type==='signal')signals++;else if(event.type==='fourPlus')fourPlus++;else if(event.type==='threeWay')lessFour++;}const networkTurns=migrationRouteTurns(routing,route.path);return {intersections,lessFour,fourPlus,signals,networkTurns,accessTurns,turns:networkTurns};}
+  function migrationClassifyRouteEvents(routing,route){
+    const intersections=migrationRouteIntersectionEvents(routing,route),turns=migrationRouteTurnEvents(routing,route);
+    return {turns,signalized:intersections.filter(e=>e.type==='signal'),fourPlus:intersections.filter(e=>e.type==='fourPlus'),threeWay:intersections.filter(e=>e.type==='threeWay'),intersections};
+  }
+  function migrationRouteStats(routing,route,routeEvents=null){
+    const events=routeEvents||migrationClassifyRouteEvents(routing,route),signals=events.signalized.length,fourPlus=events.fourPlus.length,lessFour=events.threeWay.length,networkTurns=events.turns.length;
+    return {intersections:signals+fourPlus+lessFour,lessFour,fourPlus,signals,networkTurns,accessTurns:0,turns:networkTurns,routeEvents:events};
+  }
   function migrationSeededRandom(seed){let x=(seed>>>0)||0x6d2b79f5;return ()=>{x|=0;x=x+0x6D2B79F5|0;let t=Math.imul(x^x>>>15,1|x);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
   function migrationHashSeed(text){let h=2166136261>>>0;for(const ch of String(text)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
   function migrationPercentile(values,p){const a=values.filter(Number.isFinite).sort((x,y)=>x-y);if(!a.length)return NaN;const i=(a.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return lo===hi?a[lo]:a[lo]+(a[hi]-a[lo])*(i-lo);}
@@ -3841,7 +3870,6 @@
     const renderDestinationMarkers=()=>{if(migrationDestinationLayer)migrationMap.removeLayer(migrationDestinationLayer);const layers=[];if(migrationDestination1)layers.push(L.marker(migrationDestination1,{pane:'migrationDaOriginPane',icon:destinationIcon(1),interactive:false}));if(migrationDestination2)layers.push(L.marker(migrationDestination2,{pane:'migrationDaOriginPane',icon:destinationIcon(2),interactive:false}));migrationDestinationLayer=L.layerGroup(layers).addTo(migrationMap);};
     const selectedMigrationItems=()=>[...migrationSelectedDaIds].map(id=>migrationViewportDAs.find(item=>String(DA_ENGINE.getId(item.feature)||'').trim()===id)).filter(Boolean);
     const daOriginForItem=item=>{try{const pt=turf.pointOnFeature(item.feature),c=pt?.geometry?.coordinates;if(!Array.isArray(c)||c.length<2)return null;return L.latLng(Number(c[1]),Number(c[0]));}catch{return null;}};
-    const routeNodeTurnAngle=(routing,path,j)=>{if(j<=0||j>=path.length-1)return 0;const {nodes,scale}=routing,prev=nodes[path[j-1]],node=nodes[path[j]],next=nodes[path[j+1]];if(!prev||!node||!next)return 0;const incoming=migrationBearingDeg(prev[1]/scale,prev[2]/scale,node[1]/scale,node[2]/scale),outgoing=migrationBearingDeg(node[1]/scale,node[2]/scale,next[1]/scale,next[2]/scale);let d=Math.abs(outgoing-incoming);if(d>180)d=360-d;return d;};
     const computeRouteToDestination=async(originLatLng,destinationLatLng)=>{
       const originCode=await siteCompProvinceCodeForSubject(originLatLng.lat,originLatLng.lng),destCode=await siteCompProvinceCodeForSubject(destinationLatLng.lat,destinationLatLng.lng);
       if(!originCode||!destCode||originCode!==destCode)throw new Error('Cross-provincial routing is not available for this pair.');
@@ -3854,10 +3882,20 @@
       pairs.sort((x,y)=>x.snap-y.snap);let best=null;for(const pair of pairs.slice(0,8)){const route=migrationShortestRoadRoute(routing,pair.a.index,pair.b.index);if(!route)continue;const totalDistanceM=pair.snap+route.distanceM;if(!best||totalDistanceM<best.totalDistanceM)best={a:pair.a,b:pair.b,route,totalDistanceM};}
       if(!best)throw new Error('No connected road-network route was found after alternate road snaps.');
       const {a,b,route,totalDistanceM}=best,latlngs=[originLatLng,L.latLng(a.lat,a.lng)];for(const i of route.path){const n=routing.nodes[i];latlngs.push(L.latLng(n[1]/routing.scale,n[2]/routing.scale));}latlngs.push(L.latLng(b.lat,b.lng),destinationLatLng);
-      const stats=migrationRouteStats(routing,route),straightM=originLatLng.distanceTo(destinationLatLng);
-      return {routing,route,latlngs,totalDistanceM,straightM,circuity:straightM>0?totalDistanceM/straightM:NaN,snapOriginM:a.distanceM,snapDestinationM:b.distanceM,...stats};
+      const routeEvents=migrationClassifyRouteEvents(routing,route),stats=migrationRouteStats(routing,route,routeEvents),straightM=originLatLng.distanceTo(destinationLatLng);
+      return {routing,route,routeEvents,latlngs,totalDistanceM,straightM,circuity:straightM>0?totalDistanceM/straightM:NaN,snapOriginM:a.distanceM,snapDestinationM:b.distanceM,...stats};
     };
-    const auditMarkersForRoute=(result,originLatLng,destinationLatLng,labelPrefix,routeClass)=>{const markers=[],seen=new Set(),nodes=result.routing.nodes,scale=result.routing.scale,eventByIdx=new Map(migrationRouteIntersectionEvents(result.routing,result.route).map(event=>[event.idx,event.type]));const makeIcon=()=>L.divIcon({className:`migration-route-audit-icon ${routeClass||''}`,html:'<span class="migration-route-audit-triangle"></span>',iconSize:[10,10],iconAnchor:[5,5]});for(let j=0;j<(result.route.path||[]).length;j++){const idx=result.route.path[j],node=nodes[idx];if(!node)continue;const labels=[],eventType=eventByIdx.get(idx);if(eventType==='signal')labels.push('Signalized');else if(eventType==='fourPlus')labels.push('4+ Way');else if(eventType==='threeWay')labels.push('3 Way');if((Number(node?.[4])||0)&1&&routeNodeTurnAngle(result.routing,result.route.path,j)>45)labels.push('Turn');if(!labels.length||seen.has(idx))continue;seen.add(idx);markers.push(L.marker([node[1]/scale,node[2]/scale],{pane:'migrationRouteAuditPane',icon:makeIcon(),interactive:true,keyboard:false}).bindTooltip(`${labelPrefix}<br>${labels.join('<br>')}`,{direction:'top'}));}markers.push(L.marker(originLatLng,{pane:'migrationRouteAuditPane',icon:makeIcon(),interactive:true,keyboard:false}).bindTooltip(`${labelPrefix}<br>Assumed endpoint access turn`,{direction:'top'}));markers.push(L.marker(destinationLatLng,{pane:'migrationRouteAuditPane',icon:makeIcon(),interactive:true,keyboard:false}).bindTooltip(`${labelPrefix}<br>Assumed endpoint access turn`,{direction:'top'}));return markers;};
+    const auditMarkersForRoute=(result,originLatLng,destinationLatLng,labelPrefix,routeClass)=>{
+      const markers=[],nodes=result.routing.nodes,scale=result.routing.scale,events=result.routeEvents||migrationClassifyRouteEvents(result.routing,result.route),labelsByIdx=new Map();
+      const addLabel=(idx,label)=>{if(!labelsByIdx.has(idx))labelsByIdx.set(idx,[]);const a=labelsByIdx.get(idx);if(!a.includes(label))a.push(label);};
+      for(const event of events.signalized)addLabel(event.idx,'Signalized');
+      for(const event of events.fourPlus)addLabel(event.idx,'4+ Way');
+      for(const event of events.threeWay)addLabel(event.idx,'3 Way');
+      for(const event of events.turns)addLabel(event.idx,'Turn');
+      const makeIcon=()=>L.divIcon({className:`migration-route-audit-icon ${routeClass||''}`,html:'<span class="migration-route-audit-triangle"></span>',iconSize:[10,10],iconAnchor:[5,5]});
+      for(const [idx,labels] of labelsByIdx){const node=nodes[idx];if(!node)continue;markers.push(L.marker([node[1]/scale,node[2]/scale],{pane:'migrationRouteAuditPane',icon:makeIcon(),interactive:true,keyboard:false}).bindTooltip(`${labelPrefix}<br>${labels.join('<br>')}`,{direction:'top'}));}
+      return markers;
+    };
     const renderComparisonRoutesForDa=daId=>{clearDisplayedComparisonRoutes();const rec=migrationCompareResults.get(String(daId));if(!rec)return;migrationDisplayedDaId=String(daId);const lines=[];if(rec.d1)lines.push(L.polyline(rec.d1.latlngs,{pane:'migrationRoutePane',color:'#198f3d',weight:4,opacity:.92,interactive:false}));if(rec.d2)lines.push(L.polyline(rec.d2.latlngs,{pane:'migrationRoutePane',color:'#c9272c',weight:4,opacity:.9,interactive:false}));migrationRouteLayer=L.layerGroup(lines).addTo(migrationMap);const markers=[];if(rec.d1)markers.push(...auditMarkersForRoute(rec.d1,rec.origin,migrationDestination1,'Destination 1','is-d1'));if(rec.d2)markers.push(...auditMarkersForRoute(rec.d2,rec.origin,migrationDestination2,'Destination 2','is-d2'));migrationRouteAuditLayer=L.layerGroup(markers).addTo(migrationMap);};
     const renderTwoPointRoute=rec=>{clearDisplayedComparisonRoutes();if(!rec||!migrationPoint1||!migrationPoint2)return;migrationRouteLayer=L.layerGroup([L.polyline(rec.latlngs,{pane:'migrationRoutePane',color:'#263744',weight:4,opacity:.94,interactive:false})]).addTo(migrationMap);migrationRouteAuditLayer=L.layerGroup(auditMarkersForRoute(rec,migrationPoint1,migrationPoint2,'Route','')).addTo(migrationMap);};
     const renderRouteAnalysis=rec=>{if(!migrationCompareBody)return;if(migrationCompareTotalsHost){migrationCompareTotalsHost.innerHTML='';migrationCompareTotalsHost.hidden=true;}const rows=[['Distance',fmtKm(rec.totalDistanceM)],['Circuity',Number.isFinite(rec.circuity)?rec.circuity.toFixed(2)+'×':'—'],['Turns',fmtInt(rec.turns)],['Signalized',fmtInt(rec.signals)],['4+ Way',fmtInt(rec.fourPlus)],['3 Way',fmtInt(rec.lessFour)]];migrationCompareBody.innerHTML=`<div class="migration-route-analysis"><div class="migration-route-analysis-head"><span>Metric</span><span>Value</span></div>${rows.map(([k,v])=>`<div class="migration-route-analysis-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;};
