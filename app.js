@@ -3561,7 +3561,7 @@
     const events=[],path=route?.path||[];
     if(!routing||path.length<3)return events;
     for(let j=1;j<path.length-1;j++){
-      const prevIdx=path[j-1],idx=path[j],nextIdx=path[j+1],neighbors=(routing.adj?.[idx]||[]).map(e=>Array.isArray(e)?e[0]:e).filter(n=>n!==prevIdx);
+      const prevIdx=path[j-1],idx=path[j],nextIdx=path[j+1],neighbors=((routing.adj instanceof Map?routing.adj.get(idx):routing.adj?.[idx])||[]).map(e=>Array.isArray(e)?e[0]:e).filter(n=>n!==prevIdx);
       if(neighbors.length<2)continue; // route node has fewer than 3 actual adjacencies: no junction choice
       const chosenDeflection=migrationTurnDeflectionDeg(routing,prevIdx,idx,nextIdx);if(!Number.isFinite(chosenDeflection))continue;
       let bestDeflection=Infinity,bestIdx=null;
@@ -3581,7 +3581,7 @@
       const idx=path[j],node=nodes[idx];if(!node)continue;
       if(prevNode)routeM+=map.distance(L.latLng(prevNode[1]/scale,prevNode[2]/scale),L.latLng(node[1]/scale,node[2]/scale));
       prevNode=node;
-      const flags=Number(node?.[4])||0,adjDegree=Array.isArray(routing.adj?.[idx])?routing.adj[idx].length:0;
+      const flags=Number(node?.[4])||0,adjEntries=(routing.adj instanceof Map?routing.adj.get(idx):routing.adj?.[idx])||[],adjDegree=Array.isArray(adjEntries)?adjEntries.length:0;
       if(flags&2){
         if(lastSignalEvent&&routeM-lastSignalEvent.lastRouteM<=signalClusterM){lastSignalEvent.indices.push(idx);lastSignalEvent.lastRouteM=routeM;}
         else{lastSignalEvent={type:'signal',idx,indices:[idx],routeM,lastRouteM:routeM};events.push(lastSignalEvent);}

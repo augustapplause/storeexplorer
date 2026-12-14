@@ -2344,7 +2344,7 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .migration-compare-metric-row{font-size:11px;border-bottom:1px solid rgba(71,103,125,.14);}
 .migration-compare-metric-row>*{padding:4px 8px;border-right:1px solid rgba(71,103,125,.12);box-sizing:border-box;}
 .migration-compare-metric-row b{text-align:right;font-weight:400;}
-.migration-compare-metric-row b.is-better{color:#176b36;font-weight:600;}
+.migration-compare-metric-row b.is-better{color:#176b36;font-weight:700;}
 .migration-compare-totals{background:#7a3db8;color:#fff;border:1px solid #111;font-size:12px;font-weight:500;position:sticky;bottom:0;z-index:2;margin-top:0;}
 .migration-compare-totals>*{padding:6px 8px;border-right:1px solid rgba(255,255,255,.24);box-sizing:border-box;color:#fff;}
 .migration-compare-totals b{text-align:right;font-size:13px;font-weight:500;color:#fff;}
@@ -2387,5 +2387,5 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .migration-compare-da-block{background:#fff;overflow:hidden;}
 .migration-compare-status{background:#fff;}
 .migration-compare-totals-host{background:#fff;}
-.migration-compare-metric-row b.is-better{color:#176b36;font-weight:600;}
+.migration-compare-metric-row b.is-better{color:#176b36;font-weight:700;}
 .migration-compare-matrix-head>*:last-child,.migration-compare-metric-row>*:last-child,.migration-compare-totals>*:last-child{border-right:0;}
