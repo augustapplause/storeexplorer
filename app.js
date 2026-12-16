@@ -3140,7 +3140,7 @@
     if(!dialog)return;
     syncSiteAnalysisRadiusInputs();
     input?.focus();
-    if(typeof dialog.showModal==='function')dialog.showModal();
+    if(typeof dialog.showModal==='function'){dialog.showModal();setMainToolbarMode(true);}
   }
   function closeSiteAnalysisSettings(){
     const dialog=el('siteAnalysisSettingsDialog');
@@ -3203,6 +3203,7 @@
     const popup=ensureSiteAnalysisPopup();
     if(!popup)return;
     popup.layer.classList.add('open');
+    setMainToolbarMode(true);
     popup.layer.setAttribute('aria-hidden','false');
     if(preserveWindow && Number.isFinite(state.siteAnalysisWindow.x) && Number.isFinite(state.siteAnalysisWindow.y) && Number.isFinite(state.siteAnalysisWindow.width) && Number.isFinite(state.siteAnalysisWindow.height)){
       applySiteAnalysisWindow(state.siteAnalysisWindow);
@@ -4020,6 +4021,7 @@
     }
   }
   function closeSiteAnalysisPopup(){
+    setMainToolbarMode(false);
     rxSiteAnalysisDestroyCheckMap();
     rxSiteAnalysisDestroyMigrationMap();
     const popup=state.siteAnalysisPopup;
@@ -7656,7 +7658,7 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
   el('clearFileBtn').addEventListener('click',clearFinancial);
   el('storeJumpForm').addEventListener('submit',e=>{e.preventDefault();goToStoreNumber();});
   el('storeNumberInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();goToStoreNumber();}});
-  el('searchForm').addEventListener('submit',e=>{e.preventDefault();geocodeAndRadius(el('searchInput').value);});
+  el('searchForm').addEventListener('submit',e=>{e.preventDefault();const query=el('searchInput').value.trim();if(!query)return;if(/^\d+$/.test(query)){el('storeNumberInput').value=query;goToStoreNumber();const msg=el('storeJumpStatus').textContent;if(!msg.startsWith('Showing store')&&msg!=='Not in filter, check filters')alert(msg);}else geocodeAndRadius(query);});
   rxSiteWire();
   function getLeafletScaleKm(){
     const node=document.querySelector('.leaflet-control-scale-line');
@@ -8335,20 +8337,28 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
   el('filterPickerApply').addEventListener('click',e=>{e.preventDefault();applyFilterValuePicker();el('filterValueDialog').close();});
   el('filterPickerCancel').addEventListener('click',e=>{e.preventDefault();state.filterValuePickerIndex=null;el('filterValueDialog').close();});
 
+  let menuPinned=false, menuTimer;
+  const menuButton=el('leftPanelToggle'), menuPanel=el('mainLeftPanel');
   function setLeftPanelCollapsed(collapsed){
     state.leftPanelCollapsed=!!collapsed;
-    document.body.classList.toggle('left-panel-collapsed',state.leftPanelCollapsed);
-    const toggle=el('leftPanelToggle');
-    if(toggle){
-      toggle.setAttribute('aria-expanded',String(!state.leftPanelCollapsed));
-      toggle.setAttribute('aria-label',state.leftPanelCollapsed?'Expand controls':'Collapse controls');
-      const icon=toggle.querySelector('span');
-      if(icon)icon.textContent=state.leftPanelCollapsed?'›':'‹';
-    }
-    requestAnimationFrame(()=>map.invalidateSize(false));
+    document.body.classList.toggle('main-menu-open',!collapsed);
+    menuPanel.inert=!!collapsed;
+    menuButton.setAttribute('aria-expanded',String(!collapsed));
+    menuButton.setAttribute('aria-label',collapsed?'Open controls':'Close controls');
   }
-
-  el('leftPanelToggle').addEventListener('click',()=>setLeftPanelCollapsed(!state.leftPanelCollapsed));
+  function setMainToolbarMode(active){
+    clearTimeout(menuTimer);menuPinned=false;setLeftPanelCollapsed(true);
+    document.body.classList.toggle('main-toolbar-suspended',active);
+  }
+  function scheduleMenuClose(){clearTimeout(menuTimer);if(!menuPinned)menuTimer=setTimeout(()=>{if(!menuButton.matches(':hover')&&!menuPanel.matches(':hover')&&!menuPanel.contains(document.activeElement))setLeftPanelCollapsed(true);},250);}
+  menuButton.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;clearTimeout(menuTimer);if(!menuPinned)menuTimer=setTimeout(()=>setLeftPanelCollapsed(false),150);});
+  menuButton.addEventListener('pointerleave',scheduleMenuClose);
+  menuPanel.addEventListener('pointerenter',()=>clearTimeout(menuTimer));
+  menuPanel.addEventListener('pointerleave',scheduleMenuClose);
+  menuPanel.addEventListener('focusout',scheduleMenuClose);
+  menuButton.addEventListener('click',()=>{clearTimeout(menuTimer);menuPinned=!menuPinned;setLeftPanelCollapsed(!menuPinned);});
+  setLeftPanelCollapsed(true);
+  el('siteAnalysisSettingsDialog').addEventListener('close',()=>{if(!state.siteAnalysisPopup?.layer.classList.contains('open'))setMainToolbarMode(false);});
   wireCensusAmenityCategoryButtons();
   initEstimatedPotential();
   el('censusThreshold').addEventListener('change',()=>{state.filterCensusCache=new WeakMap();state.popupQuartileDistributionCache.clear();state.popupCensusCache.clear();scheduleCensusQuery(null,'threshold change');});

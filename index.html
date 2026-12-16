@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Store Explorer v1.525</title>
+  <title>Store Explorer v1.526</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-      <link rel="stylesheet" href="styles.css?v=1.525" />
+      <link rel="stylesheet" href="styles.css?v=1.526" />
 </head>
-<body>
+<body class="left-panel-collapsed">
   <header class="topbar">
     <div class="header-main">
       <div class="header-copy">
-        <h1><span>Store Explorer <span class="version-badge">v1.525</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
+        <h1><span>Store Explorer <span class="version-badge">v1.526</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
         <div class="subtitle">Geographic store performance + census context <span id="headerCensusStatus" class="header-census-status hidden" aria-label="Census query shape active"><span id="headerCensusIcon" class="header-census-icon" aria-hidden="true"></span><span id="headerCensusShapeValue">—</span></span></div>
       </div>
       <div class="ticker-wrap" aria-label="Ticker metrics">
@@ -24,8 +24,7 @@
 </header>
 
   <main class="app-shell">
-    <button id="leftPanelToggle" type="button" class="left-panel-toggle" aria-label="Collapse controls" aria-expanded="true"><span aria-hidden="true">‹</span></button>
-    <aside class="left-panel">
+    <aside class="left-panel" id="mainLeftPanel" inert>
       <section class="panel-card data-sources-card">
         <h2>Data sources</h2>
         <div class="data-source-block primary-data-source">
@@ -52,61 +51,6 @@
             <button id="clearSecondaryBtn" type="button" class="secondary" disabled>Clear</button>
           </div>
         </div>
-      </section>
-
-      <section class="panel-card census-query-card">
-        <h2>Census Shape Query</h2>
-        <div class="census-query-controls" aria-label="Census shape and geography controls">
-          <div class="census-query-buttons">
-            <button id="drawCircleBtn" type="button" class="circle-action-button"><span class="circle-button-icon" aria-hidden="true"></span><span>Circle</span></button>
-            <button id="drawRectangleBtn" type="button" class="circle-action-button"><span class="rectangle-button-icon" aria-hidden="true"></span><span>Box</span></button>
-          </div>
-          <div class="census-query-geo-column">
-              <select id="censusGeoSelect" aria-label="Census population scope">
-                <option value="">Province / Canada</option>
-                <option value="CA">Canada</option>
-                <option value="AB">Alberta</option>
-                <option value="BC">British Columbia</option>
-                <option value="MB">Manitoba</option>
-                <option value="NB">New Brunswick</option>
-                <option value="NL">Newfoundland and Labrador</option>
-                <option value="NS">Nova Scotia</option>
-                <option value="NT">Northwest Territories</option>
-                <option value="NU">Nunavut</option>
-                <option value="ON">Ontario</option>
-                <option value="PE">Prince Edward Island</option>
-                <option value="QC">Quebec</option>
-                <option value="SK">Saskatchewan</option>
-                <option value="YT">Yukon</option>
-              </select>
-          </div>
-          <button id="clearCensusShapeBtn" type="button" class="circle-action-button census-query-clear" disabled><span class="clear-button-icon" aria-hidden="true">×</span><span>Clear</span></button>
-          <div class="census-query-status-row">
-            <span class="census-shape-indicator-off" id="censusShapeIndicator" aria-label="No Census query shape active"></span>
-            <span id="censusShapeStatusLabel">No shape</span>
-            <div id="censusShapeSizeControl" class="census-shape-size-control hidden"><input id="censusShapeStatusValue" class="census-shape-size-input" type="text" inputmode="decimal" value="" aria-label="Circle radius in kilometres" disabled><span id="censusShapeStatusUnit">km radius</span></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel-card go-to-geography-card">
-        <h2>Go to geography</h2>
-        <form id="searchForm">
-          <label for="searchInput">City, postal code or address</label>
-          <div class="inline-control">
-            <input id="searchInput" type="text" placeholder="e.g. Hamilton, Ontario" autocomplete="off" />
-            <button id="searchGoBtn" type="submit">Go</button>
-          </div>
-        </form>
-        <form id="storeJumpForm" class="store-jump">
-          <label for="storeNumberInput">Store profile #</label>
-          <div class="inline-control">
-            <input id="storeNumberInput" type="text" placeholder="Store Profile Number" autocomplete="off" />
-            <button id="storeNumberBtn" type="submit">Go</button>
-          </div>
-        </form>
-        <div id="storeJumpStatus" class="status muted visually-hidden" aria-live="polite"></div>
-        <span id="geoStatus" class="visually-hidden" aria-live="polite">Pan and zoom the map freely. Draw a Census Query shape to calculate Census data.</span>
       </section>
 
       <section class="panel-card filter-dataset-card">
@@ -147,6 +91,58 @@
 
     <section class="map-panel">
       <div id="map"></div>
+      <div id="mainMapToolbar" class="main-map-toolbar" aria-label="Map controls">
+        <button id="leftPanelToggle" type="button" aria-label="Open controls" aria-expanded="false" aria-controls="mainLeftPanel">☰ Menu</button>
+        <div class="census-query-controls" aria-label="Census shape and geography controls">
+          <div class="census-query-buttons">
+            <button id="drawCircleBtn" type="button" class="circle-action-button"><span class="circle-button-icon" aria-hidden="true"></span><span>Circle</span></button>
+            <button id="drawRectangleBtn" type="button" class="circle-action-button"><span class="rectangle-button-icon" aria-hidden="true"></span><span>Box</span></button>
+          </div>
+          <div class="census-query-geo-column">
+              <select id="censusGeoSelect" aria-label="Census population scope">
+                <option value="">Province / Canada</option>
+                <option value="CA">Canada</option>
+                <option value="AB">Alberta</option>
+                <option value="BC">British Columbia</option>
+                <option value="MB">Manitoba</option>
+                <option value="NB">New Brunswick</option>
+                <option value="NL">Newfoundland and Labrador</option>
+                <option value="NS">Nova Scotia</option>
+                <option value="NT">Northwest Territories</option>
+                <option value="NU">Nunavut</option>
+                <option value="ON">Ontario</option>
+                <option value="PE">Prince Edward Island</option>
+                <option value="QC">Quebec</option>
+                <option value="SK">Saskatchewan</option>
+                <option value="YT">Yukon</option>
+              </select>
+          </div>
+          <button id="clearCensusShapeBtn" type="button" class="circle-action-button census-query-clear" disabled><span class="clear-button-icon" aria-hidden="true">×</span><span>Clear</span></button>
+        </div>
+        <form id="searchForm">
+          
+          <div class="inline-control">
+            <input id="searchInput" type="text" aria-label="City, postal code, address or store profile number" placeholder="City, postal code, address or store profile #" autocomplete="off" />
+            <button id="searchGoBtn" type="submit">Go</button>
+          </div>
+        </form>
+        <form id="storeJumpForm" class="store-jump" hidden>
+          <label for="storeNumberInput">Store profile #</label>
+          <div class="inline-control">
+            <input id="storeNumberInput" type="text" placeholder="Store Profile Number" autocomplete="off" />
+            <button id="storeNumberBtn" type="submit">Go</button>
+          </div>
+        </form>
+        <div id="storeJumpStatus" class="status muted visually-hidden" aria-live="polite"></div>
+        <span id="geoStatus" class="visually-hidden" aria-live="polite">Pan and zoom the map freely. Draw a Census Query shape to calculate Census data.</span>
+      </div>
+      <div id="mainShapeStatus" class="main-shape-status">          <div class="census-query-status-row">
+            <span class="census-shape-indicator-off" id="censusShapeIndicator" aria-label="No Census query shape active"></span>
+            <span id="censusShapeStatusLabel">No shape</span>
+            <div id="censusShapeSizeControl" class="census-shape-size-control hidden"><input id="censusShapeStatusValue" class="census-shape-size-input" type="text" inputmode="decimal" value="" aria-label="Circle radius in kilometres" disabled><span id="censusShapeStatusUnit">km radius</span></div>
+          </div>
+</div>
+
       <div id="siteAnalysisLauncher" class="site-analysis-launcher hidden" aria-hidden="true">
         <div id="siteAnalysisFanMenu" class="site-analysis-fan-menu" aria-hidden="true">
           <button type="button" class="site-analysis-fan-button site-analysis-fan-hubs" data-site-analysis-workflow="hubs"><img src="planet orbit.png" alt="" aria-hidden="true"><span>Hubs?</span></button>
@@ -589,7 +585,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/rbush@4.0.1/rbush.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/proj4@2.22.0/dist/proj4.js" crossorigin=""></script>
-  <script src="app.js?v=1.525"></script>
+  <script src="app.js?v=1.526"></script>
 
 
 </body>

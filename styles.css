@@ -2389,3 +2389,34 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 .migration-compare-totals-host{background:#fff;}
 .migration-compare-metric-row b.is-better{color:#176b36;font-weight:700;}
 .migration-compare-matrix-head>*:last-child,.migration-compare-metric-row>*:last-child,.migration-compare-totals>*:last-child{border-right:0;}
+
+/* v1.526: compact main-map controls; sidebar overlays without resizing map. */
+.app-shell{position:relative;}
+body.left-panel-collapsed .left-panel{position:absolute;left:0;top:48px;bottom:0;width:230px;min-width:230px;padding:12px;border-right:1px solid var(--line);overflow:auto;z-index:645;visibility:hidden;pointer-events:none;}
+body.left-panel-collapsed.main-menu-open .left-panel{visibility:visible;pointer-events:auto;}
+.main-map-toolbar{position:absolute;top:8px;left:8px;z-index:640;display:flex;align-items:center;gap:5px;height:40px;width:max-content;max-width:calc(100% - 76px);padding:5px 8px;background:#eef3f6;border-radius:4px;box-shadow:0 1px 5px #0003;}
+.main-map-toolbar #leftPanelToggle{position:static;flex:none;height:30px;padding:4px 9px;background:var(--navy);white-space:nowrap;}
+.main-map-toolbar .census-query-controls{display:flex;align-items:center;gap:5px;margin:0;padding:0;border:0;}
+.main-map-toolbar .census-query-buttons{display:flex;gap:5px;}
+.main-map-toolbar .census-query-buttons button,.main-map-toolbar .census-query-clear{height:30px;min-height:30px;width:auto;margin:0;padding:3px 8px;white-space:nowrap;}
+.main-map-toolbar .census-query-geo-column{margin:0;}
+.main-map-toolbar .census-query-geo-column select{width:145px;height:30px;padding:2px 4px;}
+.main-map-toolbar #searchForm{min-width:0;}
+.main-map-toolbar #searchForm .inline-control{display:flex;gap:5px;margin:0;}
+.main-map-toolbar #searchInput{width:clamp(100px,25vw,340px);min-width:0;height:30px;padding:3px 7px;}
+.main-map-toolbar #searchGoBtn{height:30px;padding:3px 10px;}
+.main-map-toolbar #storeJumpForm[hidden]{display:none!important;}
+.main-shape-status{position:absolute;top:52px;left:52px;z-index:639;background:#eef3f6;border-radius:4px;padding:3px 8px;}
+.main-shape-status .census-query-status-row{margin:0;}
+.main-shape-status:has(#censusShapeIndicator.census-shape-indicator-off){display:none;}
+body:not(.main-toolbar-suspended) #map .leaflet-top.leaflet-left{top:48px;}
+body.main-toolbar-suspended .main-map-toolbar,body.main-toolbar-suspended .main-shape-status,body.main-toolbar-suspended .left-panel{display:none!important;}
+@media(max-width:1100px){.main-map-toolbar #searchInput{width:clamp(90px,18vw,230px);}.main-map-toolbar{max-width:calc(100% - 68px);}.main-map-toolbar .census-query-geo-column select{width:125px;}}
+@media(max-width:760px){body.left-panel-collapsed .left-panel{top:48px;max-height:55vh;bottom:auto;}.main-map-toolbar{overflow-x:auto;}.main-map-toolbar #searchInput{width:190px;}}
+@media(min-width:761px){body.left-panel-collapsed .map-panel{grid-column:2;grid-row:1;}body.left-panel-collapsed .right-panel{grid-column:3;grid-row:1;}}
+@media(min-width:761px) and (max-width:1100px){body.left-panel-collapsed .right-panel{grid-column:auto;}}
+body.main-menu-open:not(.main-toolbar-suspended) #map .leaflet-top.leaflet-left{left:230px;}
+body.main-menu-open .main-shape-status{left:282px;}
+.main-map-toolbar #searchForm .inline-control input{flex:1 1 auto;}
+.main-map-toolbar #searchForm .inline-control button{flex:none;}
+@media(max-width:1100px){.main-map-toolbar{overflow-x:auto;}.main-map-toolbar .census-query-controls,.main-map-toolbar #searchForm{flex:none;}}
