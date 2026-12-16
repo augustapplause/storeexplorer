@@ -2420,3 +2420,18 @@ body.main-menu-open .main-shape-status{left:282px;}
 .main-map-toolbar #searchForm .inline-control input{flex:1 1 auto;}
 .main-map-toolbar #searchForm .inline-control button{flex:none;}
 @media(max-width:1100px){.main-map-toolbar{overflow-x:auto;}.main-map-toolbar .census-query-controls,.main-map-toolbar #searchForm{flex:none;}}
+
+/* v1.527: active circle radius lives inside the main toolbar. */
+.main-map-toolbar .main-shape-status:has(#censusShapeIndicator.census-shape-indicator-circle){position:static;flex:0 0 auto;padding:0 4px;background:transparent;z-index:auto;}
+.main-map-toolbar .main-shape-status:has(#censusShapeIndicator.census-shape-indicator-circle) .census-shape-size-input{height:30px;min-height:0;}
+.main-map-toolbar:has(#censusShapeIndicator.census-shape-indicator-circle) #searchInput{width:clamp(90px,16vw,230px);}
+.main-map-toolbar:has(#censusShapeIndicator.census-shape-indicator-circle){overflow-x:auto;}
+.main-map-toolbar:has(#censusShapeIndicator.census-shape-indicator-circle) .census-query-controls{flex:none;}
+.main-map-toolbar:has(#censusShapeIndicator.census-shape-indicator-circle) #searchForm{flex:0 1 auto;min-width:125px;}
+/* Preserve the existing separate status for box and geography selections. */
+.main-map-toolbar .main-shape-status:not(:has(#censusShapeIndicator.census-shape-indicator-circle)){top:44px;left:44px;}
+body.main-menu-open .main-map-toolbar .main-shape-status:not(:has(#censusShapeIndicator.census-shape-indicator-circle)){left:274px;}
+
+/* v1.528: radius between Circle and Box; retain other shape status. */
+.main-map-toolbar .census-query-buttons{align-items:center;}
+.main-map-toolbar .main-shape-status:has(#censusShapeIndicator.census-shape-indicator-circle) #censusShapeIndicator,.main-map-toolbar .main-shape-status:has(#censusShapeIndicator.census-shape-indicator-circle) #censusShapeStatusLabel{display:none;}

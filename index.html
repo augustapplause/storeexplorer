@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Store Explorer v1.526</title>
+  <title>Store Explorer v1.528</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-      <link rel="stylesheet" href="styles.css?v=1.526" />
+      <link rel="stylesheet" href="styles.css?v=1.528" />
 </head>
 <body class="left-panel-collapsed">
   <header class="topbar">
     <div class="header-main">
       <div class="header-copy">
-        <h1><span>Store Explorer <span class="version-badge">v1.526</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
+        <h1><span>Store Explorer <span class="version-badge">v1.528</span></span><span id="headerGeography" class="header-geography">Canada</span></h1>
         <div class="subtitle">Geographic store performance + census context <span id="headerCensusStatus" class="header-census-status hidden" aria-label="Census query shape active"><span id="headerCensusIcon" class="header-census-icon" aria-hidden="true"></span><span id="headerCensusShapeValue">—</span></span></div>
       </div>
       <div class="ticker-wrap" aria-label="Ticker metrics">
@@ -96,6 +96,12 @@
         <div class="census-query-controls" aria-label="Census shape and geography controls">
           <div class="census-query-buttons">
             <button id="drawCircleBtn" type="button" class="circle-action-button"><span class="circle-button-icon" aria-hidden="true"></span><span>Circle</span></button>
+      <div id="mainShapeStatus" class="main-shape-status">          <div class="census-query-status-row">
+            <span class="census-shape-indicator-off" id="censusShapeIndicator" aria-label="No Census query shape active"></span>
+            <span id="censusShapeStatusLabel">No shape</span>
+            <div id="censusShapeSizeControl" class="census-shape-size-control hidden"><input id="censusShapeStatusValue" class="census-shape-size-input" type="text" inputmode="decimal" value="" aria-label="Circle radius in kilometres" disabled><span id="censusShapeStatusUnit">km radius</span></div>
+          </div>
+</div>
             <button id="drawRectangleBtn" type="button" class="circle-action-button"><span class="rectangle-button-icon" aria-hidden="true"></span><span>Box</span></button>
           </div>
           <div class="census-query-geo-column">
@@ -136,12 +142,7 @@
         <div id="storeJumpStatus" class="status muted visually-hidden" aria-live="polite"></div>
         <span id="geoStatus" class="visually-hidden" aria-live="polite">Pan and zoom the map freely. Draw a Census Query shape to calculate Census data.</span>
       </div>
-      <div id="mainShapeStatus" class="main-shape-status">          <div class="census-query-status-row">
-            <span class="census-shape-indicator-off" id="censusShapeIndicator" aria-label="No Census query shape active"></span>
-            <span id="censusShapeStatusLabel">No shape</span>
-            <div id="censusShapeSizeControl" class="census-shape-size-control hidden"><input id="censusShapeStatusValue" class="census-shape-size-input" type="text" inputmode="decimal" value="" aria-label="Circle radius in kilometres" disabled><span id="censusShapeStatusUnit">km radius</span></div>
-          </div>
-</div>
+
 
       <div id="siteAnalysisLauncher" class="site-analysis-launcher hidden" aria-hidden="true">
         <div id="siteAnalysisFanMenu" class="site-analysis-fan-menu" aria-hidden="true">
@@ -585,7 +586,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/rbush@4.0.1/rbush.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/proj4@2.22.0/dist/proj4.js" crossorigin=""></script>
-  <script src="app.js?v=1.526"></script>
+  <script src="app.js?v=1.528"></script>
 
 
 </body>
