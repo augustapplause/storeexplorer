@@ -3559,7 +3559,7 @@
     let d=Math.abs(outgoing-incoming);if(d>180)d=360-d;return d;
   }
   function migrationAdjEntries(routing,idx){
-    const raw=(routing?.adj instanceof Map?routing.adj.get(idx):routing?.adj?.[idx])||[];
+    const raw=routing?.physical?.get(idx)||[];
     return raw.map(e=>Array.isArray(e)?{idx:e[0],weight:Number(e[1])||0}:{idx:e,weight:0}).filter(e=>Number.isInteger(e.idx));
   }
   function migrationAngleDiffDeg(a,b){let d=Math.abs(a-b)%360;return d>180?360-d:d;}
@@ -3570,22 +3570,6 @@
   function migrationPhysicalLegs(routing,idx,searchM=35){
     const direct=migrationAdjEntries(routing,idx),legs=[];
     for(const e of direct){const bearing=migrationEdgeBearingFrom(routing,idx,e.idx);if(Number.isFinite(bearing))legs.push({bearing,neighborIdx:e.idx,viaIdx:idx,distanceM:e.weight||0});}
-    // v5 can compact a physical degree-3 junction into only one/two direct routing edges. When stored metadata says
-    // a branch exists, inspect a short continuation around the candidate and recover a nearby divergent branch.
-    const node=routing?.nodes?.[idx],storedDegree=Number(node?.[3])||0,flags=Number(node?.[4])||0;
-    if((flags&1)&&storedDegree>=3&&legs.length<storedDegree){
-      const seen=new Set([idx,...direct.map(e=>e.idx)]);
-      for(const e of direct){
-        if((e.weight||Infinity)>searchM)continue;
-        for(const e2 of migrationAdjEntries(routing,e.idx)){
-          if(seen.has(e2.idx))continue;
-          const total=(e.weight||0)+(e2.weight||0);if(total>searchM)continue;
-          const bearing=migrationEdgeBearingFrom(routing,idx,e2.idx);if(!Number.isFinite(bearing))continue;
-          if(legs.some(l=>migrationAngleDiffDeg(l.bearing,bearing)<28))continue;
-          legs.push({bearing,neighborIdx:e2.idx,viaIdx:e.idx,distanceM:total,recovered:true});seen.add(e2.idx);
-        }
-      }
-    }
     // Collapse near-collinear duplicates into physical directions.
     const out=[];for(const leg of legs.sort((a,b)=>a.distanceM-b.distanceM)){if(!out.some(x=>migrationAngleDiffDeg(x.bearing,leg.bearing)<24))out.push(leg);}return out;
   }
@@ -3597,13 +3581,24 @@
   function migrationRouteTurnEvents(routing,route){
     const events=[],path=route.path;for(let j=1;j<path.length-1;j++){const idx=path[j],n=routing.nodes[idx],legs=routing.physical.get(idx)||[];if(n[4]&8)continue;const a=legs.findIndex(e=>e[0]===path[j-1]),b=legs.findIndex(e=>e[0]===path[j+1]);if(a<0||b<0||a===b)continue;let code=0;if(legs.length===3||legs.length===4){let k=0;for(let x=0;x<legs.length;x++)for(let y=x+1;y<legs.length;y++,k++)if(x===Math.min(a,b)&&y===Math.max(a,b))code=(n[6]>>>(20+2*k))&3;if(a>b&&code<3&&code>0)code=3-code;}else if(legs.length>4){const d=migrationTurnDeflectionDeg(routing,path[j-1],idx,path[j+1]);if(d>=60&&d<=120)code=3;}if(code)events.push({type:'turn',idx,pathIndex:j,direction:code===1?'Left':code===2?'Right':'Unknown'});}return events;
   }
+  // A short split/rejoin with no intervening branches is a traffic island, not a junction.
+  function migrationIslandSplit(routing,idx){
+    const legs=routing.physical.get(idx)||[];if(legs.length!==3)return false;
+    const ends=legs.map(([first,w])=>{let prev=idx,cur=first,d=w;const seen=new Set([idx]);while(d<=100&&!seen.has(cur)){seen.add(cur);const next=routing.physical.get(cur)||[];if(next.length!==2)return {cur,d};const e=next.find(x=>x[0]!==prev);if(!e)break;prev=cur;cur=e[0];d+=e[1];}return null;});
+    for(let a=0;a<3;a++)for(let b=a+1;b<3;b++){if(!ends[a]||!ends[b]||ends[a].cur!==ends[b].cur||ends[a].cur===idx)continue;if(migrationAngleDiffDeg(migrationEdgeBearingFrom(routing,idx,legs[a][0]),migrationEdgeBearingFrom(routing,idx,legs[b][0]))<=45)return true;}
+    return false;
+  }
   function migrationClassifyRouteEvents(routing,route){
-    const turns=migrationRouteTurnEvents(routing,route),signalized=[],fourPlus=[],threeWay=[],stops=[],uncertainStops=[],roundabouts=[],path=route.path,groups=new Map();let inRound=false;
-    for(let j=0;j<path.length;j++){const idx=path[j],n=routing.nodes[idx],flags=n[4],group=routing.signalGroups.get(idx)??idx;if(flags&8){if(!inRound)roundabouts.push({idx});inRound=true;}else inRound=false;
-      if(flags&34){let e=groups.get(group);if(!e){e={type:'signal',idx,indices:[],pathIndex:j};groups.set(group,e);signalized.push(e);}e.indices.push(idx);}
+    const turns=migrationRouteTurnEvents(routing,route),signalized=[],fourPlus=[],threeWay=[],stops=[],uncertainStops=[],roundabouts=[],path=route.path;
+    const signalNodes=new Set();let inRound=false,routeM=0,last=null;
+    for(let j=0;j<path.length;j++){const idx=path[j],n=routing.nodes[idx],flags=n[4],group=routing.signalGroups.get(idx)??idx;
+      if(j>0){const edge=(routing.physical.get(path[j-1])||[]).find(e=>e[0]===idx);routeM+=edge?.[1]??Infinity;}
+      if(flags&8){if(!inRound)roundabouts.push({idx});inRound=true;}else inRound=false;
+      if(flags&34){if(!last||(!last.groups.has(group)&&routeM-last.lastRouteM>50)){last={type:'signal',idx,indices:[],pathIndex:j,groups:new Set(),lastRouteM:routeM};signalized.push(last);}last.groups.add(group);last.indices.push(idx);last.lastRouteM=routeM;signalNodes.add(idx);signalNodes.add(group);}
       if(j>0){const leg=(routing.physical.get(idx)||[]).findIndex(e=>e[0]===path[j-1]),m=routing.stops.get(idx);if(leg>=0&&m){if(Math.floor(m[0]/2**leg)%2)stops.push({idx});else if(Math.floor(m[1]/2**leg)%2)uncertainStops.push({idx});}}
     }
-    for(let j=1;j<path.length-1;j++){const idx=path[j],n=routing.nodes[idx];if(!(n[4]&1)||(n[4]&40)||groups.has(idx)||routing.signalGroups.has(idx))continue;if(n[3]===4)fourPlus.push({idx});else if(n[3]===3)threeWay.push({idx});}
+    for(let j=1;j<path.length-1;j++){const idx=path[j],n=routing.nodes[idx];if(!(n[4]&1)||(n[4]&40)||signalNodes.has(idx)||routing.signalGroups.has(idx))continue;
+      const legs=migrationPhysicalLegs(routing,idx);if(n[3]===4&&legs.length>=4)fourPlus.push({idx});else if(n[3]===3&&legs.length>=3&&!migrationIslandSplit(routing,idx))threeWay.push({idx});}
     return {turns,signalized,fourPlus,threeWay,stops,uncertainStops,roundabouts,intersections:[...signalized,...fourPlus,...threeWay]};
   }
   function migrationRouteStats(routing,route,routeEvents=null){const e=routeEvents||migrationClassifyRouteEvents(routing,route);return {intersections:e.intersections.length,lessFour:e.threeWay.length,fourPlus:e.fourPlus.length,signals:e.signalized.length,networkTurns:e.turns.length,accessTurns:0,turns:e.turns.length,leftTurns:e.turns.filter(x=>x.direction==='Left').length,rightTurns:e.turns.filter(x=>x.direction==='Right').length,unknownTurns:e.turns.filter(x=>x.direction==='Unknown').length,stops:e.stops.length,uncertainStops:e.uncertainStops.length,roundabouts:e.roundabouts.length,routeEvents:e};}
