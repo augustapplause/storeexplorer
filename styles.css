@@ -2443,3 +2443,7 @@ body.main-menu-open .main-map-toolbar .main-shape-status:not(:has(#censusShapeIn
 
 /* Census Catchment shape subtitle */
 #censusCatchmentSubtitle{color:#c00000;font-weight:700;font-size:14px;}
+
+/* v1.535 Migration launcher icons */
+.migration-launch-menu button{display:flex;align-items:center;gap:8px;width:220px;}
+.migration-launch-menu button img{display:block;width:50px;height:50px;object-fit:contain;flex:0 0 50px;pointer-events:none;}

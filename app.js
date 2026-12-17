@@ -3757,8 +3757,8 @@
             <div id="siteAnalysisMigrationMap" class="site-analysis-migration-map" aria-label="Customer Migration map"></div>
             <button type="button" class="migration-compare-start" data-migration-compare-start aria-label="Migration analysis" title="Migration analysis" aria-expanded="false"><span aria-hidden="true"></span></button>
             <div class="migration-launch-menu" data-migration-launch-menu hidden>
-              <button type="button" data-migration-launch-da>Route Friction</button>
-              <button type="button" data-migration-launch-points>Route Two Points</button>
+              <button type="button" data-migration-launch-da><img src="route-friction.png" alt="" aria-hidden="true"><span>Route Friction</span></button>
+              <button type="button" data-migration-launch-points><img src="route-two-points.png" alt="" aria-hidden="true"><span>Route Two Points</span></button>
             </div>
             <div class="migration-pick-prompt" data-migration-pick-prompt hidden><span role="status" data-migration-pick-text></span><button type="button" class="migration-compare-close" data-migration-pick-close aria-label="Cancel point selection">×</button></div>
             <div class="migration-compare-card" data-migration-compare-card hidden>
