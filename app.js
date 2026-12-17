@@ -7834,6 +7834,8 @@ const FS_REGRESSION_MODEL={"version":"v3-population-primary-1347","exclusionTran
     const unit=el('censusShapeStatusUnit');
     const clearBtn=el('clearCensusShapeBtn');
     const type=censusShapeType();
+    const subtitle=el('censusCatchmentSubtitle');
+    if(subtitle)subtitle.textContent=type==='circle'?'(of Circle)':type==='rectangle'?'(of Box)':'(draw shape to trigger)';
     if(!indicator||!label||!sizeControl||!value||!unit||!clearBtn)return;
     if(type==='circle'){
       sizeControl.classList.remove('hidden');

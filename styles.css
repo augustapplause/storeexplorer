@@ -2440,3 +2440,6 @@ body.main-menu-open .main-map-toolbar .main-shape-status:not(:has(#censusShapeIn
 .migration-pick-prompt{position:absolute;z-index:730;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;padding:7px 9px;background:#fff;border:2px solid #111;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.28);color:#000;font-size:14px;font-weight:500;}
 .migration-pick-prompt[hidden]{display:none!important;}
 .migration-pick-prompt .migration-compare-close{flex:none;}
+
+/* Census Catchment shape subtitle */
+#censusCatchmentSubtitle{color:#c00000;font-weight:700;font-size:14px;}
