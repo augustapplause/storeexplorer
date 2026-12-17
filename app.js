@@ -3509,9 +3509,9 @@
   function migrationNearestRoadCandidates(routing,lat,lon,limit=8){
     if(!routing)return [];const {nodes,scale,grid,cell}=routing,gr=Math.floor(lat/cell),gc=Math.floor(lon/cell),found=new Map();
     for(let ring=0;ring<=6;ring++){for(let r=gr-ring;r<=gr+ring;r++)for(let c=gc-ring;c<=gc+ring;c++){if(r!==gr-ring&&r!==gr+ring&&c!==gc-ring&&c!==gc+ring)continue;for(const i of grid.get(`${r},${c}`)||[]){if(found.has(i)||!routing.snapAllowed.has(i))continue;const n=nodes[i],nlat=n[1]/scale,nlon=n[2]/scale,d=map.distance(L.latLng(lat,lon),L.latLng(nlat,nlon));found.set(i,{index:i,lat:nlat,lng:nlon,distanceM:d,component:routing.component?.[i]??-1});}}
-      const ordered=[...found.values()].sort((a,b)=>a.distanceM-b.distanceM);if(ordered.length>=limit&&ordered[limit-1].distanceM<Math.max(350,(ring+1)*cell*70000))return ordered.slice(0,limit);
+      const ordered=[...found.values()].sort((a,b)=>a.distanceM-b.distanceM||a.index-b.index);const south=(gr-ring)*cell,north=(gr+ring+1)*cell,west=(gc-ring)*cell,east=(gc+ring+1)*cell;const lowerBound=Math.min(lat-south,north-lat)*110000;const lonBound=Math.min(lon-west,east-lon)*110000*Math.cos(Math.max(Math.abs(south),Math.abs(north))*Math.PI/180);if(ordered.length>=limit&&ordered[limit-1].distanceM<Math.min(lowerBound,lonBound))return ordered.slice(0,limit);
     }
-    return [...found.values()].sort((a,b)=>a.distanceM-b.distanceM).slice(0,limit);
+    return [...found.values()].sort((a,b)=>a.distanceM-b.distanceM||a.index-b.index).slice(0,limit);
   }
   function migrationNearestRoadNode(routing,lat,lon){return migrationNearestRoadCandidates(routing,lat,lon,1)[0]||null;}
   function migrationShortestRoadRoute(routing,startIndex,endIndex){
@@ -3757,7 +3757,7 @@
             <div id="siteAnalysisMigrationMap" class="site-analysis-migration-map" aria-label="Customer Migration map"></div>
             <button type="button" class="migration-compare-start" data-migration-compare-start aria-label="Migration analysis" title="Migration analysis" aria-expanded="false"><span aria-hidden="true"></span></button>
             <div class="migration-launch-menu" data-migration-launch-menu hidden>
-              <button type="button" data-migration-launch-da>DA &amp; Route Friction</button>
+              <button type="button" data-migration-launch-da>Route Friction</button>
               <button type="button" data-migration-launch-points>Route Two Points</button>
             </div>
             <div class="migration-pick-prompt" data-migration-pick-prompt hidden><span role="status" data-migration-pick-text></span><button type="button" class="migration-compare-close" data-migration-pick-close aria-label="Cancel point selection">×</button></div>
@@ -3886,16 +3886,31 @@
     const renderDestinationMarkers=()=>{if(migrationDestinationLayer)migrationMap.removeLayer(migrationDestinationLayer);const layers=[];if(migrationDestination1)layers.push(L.marker(migrationDestination1,{pane:'migrationDaOriginPane',icon:destinationIcon(1),interactive:false}));if(migrationDestination2)layers.push(L.marker(migrationDestination2,{pane:'migrationDaOriginPane',icon:destinationIcon(2),interactive:false}));migrationDestinationLayer=L.layerGroup(layers).addTo(migrationMap);};
     const selectedMigrationItems=()=>[...migrationSelectedDaIds].map(id=>migrationViewportDAs.find(item=>String(DA_ENGINE.getId(item.feature)||'').trim()===id)).filter(Boolean);
     const daOriginForItem=item=>{try{const pt=turf.pointOnFeature(item.feature),c=pt?.geometry?.coordinates;if(!Array.isArray(c)||c.length<2)return null;return L.latLng(Number(c[1]),Number(c[0]));}catch{return null;}};
+    // Both Migration and Route Two Points use this same endpoint selection and routing pipeline.
+    // Cache destination candidates by graph and exact coordinates, not by origin.
+    const destinationSnapCache=new WeakMap();
+    const destinationSnapCandidates=(routing,point)=>{
+      let cache=destinationSnapCache.get(routing);if(!cache){cache=new Map();destinationSnapCache.set(routing,cache);}
+      const key=`${point.lat},${point.lng}`;
+      if(!cache.has(key)){if(cache.size>=128)cache.delete(cache.keys().next().value);cache.set(key,migrationNearestRoadCandidates(routing,point.lat,point.lng,8));}
+      return cache.get(key);
+    };
     const computeRouteToDestination=async(originLatLng,destinationLatLng)=>{
       const originCode=await siteCompProvinceCodeForSubject(originLatLng.lat,originLatLng.lng),destCode=await siteCompProvinceCodeForSubject(destinationLatLng.lat,destinationLatLng.lng);
       if(!originCode||!destCode||originCode!==destCode)throw new Error('Cross-provincial routing is not available for this pair.');
-      const idx=await siteCompRoadIndex(originCode),routing=migrationRoadRoutingIndex(idx),origins=migrationNearestRoadCandidates(routing,originLatLng.lat,originLatLng.lng,8),destinations=migrationNearestRoadCandidates(routing,destinationLatLng.lat,destinationLatLng.lng,8);
+      const idx=await siteCompRoadIndex(originCode),routing=migrationRoadRoutingIndex(idx),origins=migrationNearestRoadCandidates(routing,originLatLng.lat,originLatLng.lng,8),destinations=destinationSnapCandidates(routing,destinationLatLng);
       if(!origins.length||!destinations.length)throw new Error('Could not snap one of the selected points to the road network.');
-      // Prefer nearby endpoint snaps, but only compare pairs that are known to be in
-      // the same connected road component. Test several best snap combinations and
-      // retain the shortest complete (snap + network + snap) route.
-      const pairs=[];for(const a of origins)for(const b of destinations){if(a.component<0||a.component!==b.component)continue;pairs.push({a,b,snap:a.distanceM+b.distanceM});}
-      pairs.sort((x,y)=>x.snap-y.snap);let best=null;for(const pair of pairs.slice(0,8)){const route=migrationShortestRoadRoute(routing,pair.a.index,pair.b.index);if(!route)continue;const totalDistanceM=pair.snap+route.distanceM;if(!best||totalDistanceM<best.totalDistanceM)best={a:pair.a,b:pair.b,route,totalDistanceM};}
+      // Prefer the closest eligible destination independently of route length.
+      // Only try alternate snaps if the preferred endpoint cannot be reached.
+      let best=null;
+      for(const b of destinations){
+        for(const a of origins){
+          if(a.component<0||a.component!==b.component)continue;
+          const route=migrationShortestRoadRoute(routing,a.index,b.index);if(!route)continue;
+          best={a,b,route,totalDistanceM:a.distanceM+route.distanceM+b.distanceM};break;
+        }
+        if(best)break;
+      }
       if(!best)throw new Error('No connected road-network route was found after alternate road snaps.');
       const {a,b,route,totalDistanceM}=best,latlngs=[originLatLng,L.latLng(a.lat,a.lng)];for(const i of route.path){const n=routing.nodes[i];latlngs.push(L.latLng(n[1]/routing.scale,n[2]/routing.scale));}latlngs.push(L.latLng(b.lat,b.lng),destinationLatLng);
       const routeEvents=migrationClassifyRouteEvents(routing,route),stats=migrationRouteStats(routing,route,routeEvents),straightM=originLatLng.distanceTo(destinationLatLng);
