@@ -2251,9 +2251,9 @@ body.left-panel-collapsed .left-panel-toggle{left:0;}
 /* v1.516 migration two-destination comparison */
 .site-analysis-migration-side{height:430px;}
 .site-analysis-migration-da-table{flex:1 1 auto!important;height:auto!important;--migration-da-height:auto!important;}
-.migration-compare-start{position:absolute;top:12px;right:12px;z-index:720;width:50px;height:auto;aspect-ratio:1/1;border:0;background:transparent;padding:0;cursor:pointer;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff);}
+.migration-compare-start{position:absolute;top:12px;right:12px;z-index:720;width:50px;height:auto;aspect-ratio:auto;border:0;background:transparent;padding:0;cursor:pointer;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff);}
 .migration-compare-start[hidden]{display:none!important;}
-.migration-compare-start span{display:block;width:50px;height:50px;background:url("lightbulbidea.png") center/contain no-repeat;filter:drop-shadow(2px 0 0 #d6d6d6) drop-shadow(-2px 0 0 #d6d6d6) drop-shadow(0 2px 0 #d6d6d6) drop-shadow(0 -2px 0 #d6d6d6) drop-shadow(0 3px 2px rgba(0,0,0,.30)) drop-shadow(0 0 7px rgba(255,177,37,.72));}
+.migration-compare-start img{display:block;width:50px;height:auto;max-width:none;max-height:none;object-fit:contain;pointer-events:none;filter:drop-shadow(2px 0 0 #d6d6d6) drop-shadow(-2px 0 0 #d6d6d6) drop-shadow(0 2px 0 #d6d6d6) drop-shadow(0 -2px 0 #d6d6d6) drop-shadow(0 3px 2px rgba(0,0,0,.30)) drop-shadow(0 0 7px rgba(255,177,37,.72));}
 .migration-compare-card{position:absolute;top:70px;left:12px;z-index:730;width:850px;height:315px;min-width:720px;min-height:210px;max-width:calc(100% - 24px);max-height:calc(100% - 82px);resize:both;overflow:hidden;box-sizing:border-box;background:#fff8cf;border:2px solid #111;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.28);display:flex;flex-direction:column;color:#263744;}
 .migration-compare-card[hidden]{display:none!important;}
 .migration-compare-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 9px;background:#fff3aa;border-bottom:1px solid #111;cursor:move;user-select:none;text-transform:uppercase;letter-spacing:.04em;}
@@ -2445,5 +2445,12 @@ body.main-menu-open .main-map-toolbar .main-shape-status:not(:has(#censusShapeIn
 #censusCatchmentSubtitle{color:#c00000;font-weight:700;font-size:14px;}
 
 /* v1.535 Migration launcher icons */
-.migration-launch-menu button{display:flex;align-items:center;gap:8px;width:220px;}
+.migration-launch-menu{align-items:stretch;width:max-content;top:72px;}
+.migration-launch-menu button{display:flex;align-items:center;gap:8px;width:auto;min-height:44px;padding:3px 8px;white-space:nowrap;}
 .migration-launch-menu button img{display:block;width:50px;height:50px;object-fit:contain;flex:0 0 50px;pointer-events:none;}
+
+/* v1.536 lightbulb entrance animation */
+@keyframes launcherBulbEntrance{from{width:65px;}to{width:50px;}}
+.analyze-site-map-button,.migration-compare-start{animation:launcherBulbEntrance .65s ease-out both;}
+.analyze-site-map-button img,.migration-compare-start img{width:100%;height:auto;}
+@media (prefers-reduced-motion:reduce){.analyze-site-map-button,.migration-compare-start{animation:none;}}

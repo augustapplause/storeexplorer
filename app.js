@@ -3755,7 +3755,7 @@
         <div class="site-analysis-migration-workspace">
           <div class="site-analysis-migration-map-shell">
             <div id="siteAnalysisMigrationMap" class="site-analysis-migration-map" aria-label="Customer Migration map"></div>
-            <button type="button" class="migration-compare-start" data-migration-compare-start aria-label="Migration analysis" title="Migration analysis" aria-expanded="false"><span aria-hidden="true"></span></button>
+            <button type="button" class="migration-compare-start" data-migration-compare-start aria-label="Migration analysis" title="Migration analysis" aria-expanded="false"><img src="lightbulbidea.png" alt="" aria-hidden="true"></button>
             <div class="migration-launch-menu" data-migration-launch-menu hidden>
               <button type="button" data-migration-launch-da><img src="route-friction.png" alt="" aria-hidden="true"><span>Route Friction</span></button>
               <button type="button" data-migration-launch-points><img src="route-two-points.png" alt="" aria-hidden="true"><span>Route Two Points</span></button>
